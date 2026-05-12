@@ -1,0 +1,11 @@
+@* Single label/value field used in profile sections *@
+
+<div style="display:flex;flex-direction:column;gap:0.125rem">
+    <span style="font-size:0.75rem;font-weight:500;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.04em">@Label</span>
+    <span style="font-size:0.9375rem;color:var(--foreground);font-weight:500">@(string.IsNullOrWhiteSpace(Value) ? "—" : Value)</span>
+</div>
+
+@code {
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public string Value { get; set; } = "";
+}

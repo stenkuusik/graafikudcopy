@@ -1,0 +1,6 @@
+@Graafikud.Api_HostAddress = http://localhost:5056
+
+GET {{Graafikud.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

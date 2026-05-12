@@ -1,0 +1,17 @@
+@* Reusable profile section card with title *@
+
+<div class="card" style="border-radius:1rem;overflow:hidden">
+    <div style="display:flex;align-items:center;gap:0.625rem;padding:1rem 1.25rem;border-bottom:1px solid var(--border);background:var(--surface-raised)">
+        <Icon Name="@Icon" Size="16" Style="color:hsl(123,25%,40%)" />
+        <h3 style="font-size:0.9375rem;font-weight:600;color:var(--foreground)">@Title</h3>
+    </div>
+    <div style="padding:1.25rem">
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string Icon { get; set; } = "file-text";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Auth Flow Test</title>
+  <style>
+    body {
+      font-family: Segoe UI, Arial, sans-serif;
+      margin: 24px;
+      background: #f6f8fb;
+      color: #1f2937;
+    }
+
+    .card {
+      max-width: 1180px;
+      background: #fff;
+      border: 1px solid #d6deeb;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      font-size: 14px;
+      padding: 8px 10px;
+      border: 1px solid #c5d0e0;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      box-sizing: border-box;
+    }
+
+    textarea {
+      min-height: 120px;
+      font-family: Consolas, monospace;
+    }
+
+    .row {
+      margin-bottom: 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+    }
+
+    .section {
+      border: 1px solid #d6deeb;
+      border-radius: 10px;
+      padding: 12px;
+      background: #fbfdff;
+    }
+
+    .section h2 {
+      margin-top: 0;
+      font-size: 18px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+    }
+
+    .btn {
+      border: 1px solid #4f46e5;
+      background: #4f46e5;
+      color: #fff;
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      margin-right: 8px;
+    }
+
+    .btn.secondary {
+      background: #fff;
+      color: #111827;
+      border-color: #9ca3af;
+    }
+
+    pre {
+      white-space: pre-wrap;
+      background: #0f172a;
+      color: #dbeafe;
+      padding: 12px;
+      border-radius: 8px;
+      overflow: auto;
+    }
+
+    .muted {
+      color: #6b7280;
+      margin-top: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Auth Flow Test Page</h1>
+    <p class="muted">Test local register/login, Google auth, email code verify, forgot password, reset password, and remember-me behavior.</p>
+
+    <div class="row">
+      <label for="apiBase">API Base URL</label>
+      <input id="apiBase" type="text" value="http://localhost:5056" />
+    </div>
+
+    <div class="grid-2">
+      <div class="section">
+        <h2>Google Token</h2>
+        <div class="row">
+          <label for="clientId">Google Client ID</label>
+          <input id="clientId" type="text" value="16628376806-nahs3vej2t67ate6obe4vrnn3c85uoa0.apps.googleusercontent.com" />
+        </div>
+        <div class="row">
+          <button id="initBtn" class="btn" type="button">Initialize Google Sign-In</button>
+          <button id="copyBtn" class="btn secondary" type="button">Copy Token</button>
+        </div>
+        <div id="gButton"></div>
+        <div class="row">
+          <label for="idToken">ID Token</label>
+          <textarea id="idToken" readonly></textarea>
+        </div>
+        <div class="row">
+          <label>Decoded JWT Payload</label>
+          <pre id="payloadView">No token yet.</pre>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Local Register</h2>
+        <div class="row">
+          <label for="regEmail">Email</label>
+          <input id="regEmail" type="email" placeholder="user@example.com" />
+        </div>
+        <div class="row">
+          <label for="regPassword">Password (min 12 chars)</label>
+          <input id="regPassword" type="password" />
+        </div>
+        <div class="row">
+          <label for="regFirstName">First Name</label>
+          <input id="regFirstName" type="text" />
+        </div>
+        <div class="row">
+          <label for="regLastName">Last Name</label>
+          <input id="regLastName" type="text" />
+        </div>
+        <div class="row">
+          <button id="registerBtn" class="btn" type="button">POST /api/auth/register-local</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Local Login</h2>
+        <div class="row">
+          <label for="loginEmail">Email</label>
+          <input id="loginEmail" type="email" placeholder="user@example.com" />
+        </div>
+        <div class="row">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" />
+        </div>
+        <div class="row checkbox-row">
+          <input id="loginRememberMe" type="checkbox" />
+          <label for="loginRememberMe">Remember me</label>
+        </div>
+        <div class="row">
+          <button id="loginBtn" class="btn" type="button">POST /api/auth/login-local</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Google Auth</h2>
+        <div class="row checkbox-row">
+          <input id="googleRememberMe" type="checkbox" />
+          <label for="googleRememberMe">Remember me</label>
+        </div>
+        <div class="row">
+          <button id="googleAuthBtn" class="btn" type="button">POST /api/auth/google</button>
+        </div>
+        <div class="row">
+          <label>PowerShell command</label>
+          <pre id="psView">No token yet.</pre>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Verify Email Code</h2>
+        <div class="row">
+          <label for="verifyAppUserId">App User ID</label>
+          <input id="verifyAppUserId" type="text" />
+        </div>
+        <div class="row">
+          <label for="verifyCode">Code</label>
+          <input id="verifyCode" type="text" />
+        </div>
+        <div class="row">
+          <label for="verifyPurpose">Purpose</label>
+          <select id="verifyPurpose">
+            <option value="0">0 - SignupEmailConfirm</option>
+            <option value="1">1 - LoginVerification</option>
+            <option value="2">2 - ChangeEmail</option>
+            <option value="3">3 - PasswordReset</option>
+          </select>
+        </div>
+        <div class="row checkbox-row">
+          <input id="verifyRememberMe" type="checkbox" />
+          <label for="verifyRememberMe">Remember me</label>
+        </div>
+        <div class="row">
+          <button id="verifyBtn" class="btn" type="button">POST /api/auth/email/verify-code</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Forgot Password</h2>
+        <div class="row">
+          <label for="forgotEmail">Email</label>
+          <input id="forgotEmail" type="email" placeholder="user@example.com" />
+        </div>
+        <div class="row">
+          <button id="forgotBtn" class="btn" type="button">POST /api/auth/password/forgot</button>
+        </div>
+      </div>
+
+      <div class="section" id="reset-password">
+        <h2>Reset Password</h2>
+        <p class="muted">This form auto-fills from query params <code>?appUserId=...&resetToken=...</code>.</p>
+        <div class="row">
+          <label for="resetAppUserId">App User ID</label>
+          <input id="resetAppUserId" type="text" />
+        </div>
+        <div class="row">
+          <label for="resetToken">Reset Token</label>
+          <textarea id="resetToken"></textarea>
+        </div>
+        <div class="row">
+          <label for="resetNewPassword">New Password</label>
+          <input id="resetNewPassword" type="password" />
+        </div>
+        <div class="row">
+          <label for="resetConfirmPassword">Confirm Password</label>
+          <input id="resetConfirmPassword" type="password" />
+        </div>
+        <div class="row">
+          <button id="resetBtn" class="btn" type="button">POST /api/auth/password/reset</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Session</h2>
+      <div class="row">
+        <label for="accessToken">Access Token</label>
+        <textarea id="accessToken"></textarea>
+      </div>
+      <div class="row">
+        <label for="refreshToken">Refresh Token</label>
+        <textarea id="refreshToken"></textarea>
+      </div>
+      <div class="row">
+        <button id="meBtn" class="btn secondary" type="button">GET /api/auth/me</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <label>Last API Response</label>
+      <pre id="resultView">No request yet.</pre>
+    </div>
+  </div>
+
+  <script>
+    const idTokenEl = document.getElementById("idToken");
+    const payloadEl = document.getElementById("payloadView");
+    const psEl = document.getElementById("psView");
+    const clientIdEl = document.getElementById("clientId");
+    const apiBaseEl = document.getElementById("apiBase");
+    const resultEl = document.getElementById("resultView");
+
+    const verifyAppUserIdEl = document.getElementById("verifyAppUserId");
+    const verifyPurposeEl = document.getElementById("verifyPurpose");
+    const verifyRememberMeEl = document.getElementById("verifyRememberMe");
+
+    const accessTokenEl = document.getElementById("accessToken");
+    const refreshTokenEl = document.getElementById("refreshToken");
+
+    const resetAppUserIdEl = document.getElementById("resetAppUserId");
+    const resetTokenEl = document.getElementById("resetToken");
+    let pendingRememberMe = false;
+
+    function decodeJwtPayload(jwt) {
+      const parts = jwt.split(".");
+      if (parts.length < 2) return null;
+      const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+      const json = atob(padded);
+      return JSON.parse(json);
+    }
+
+    function updateViews(token) {
+      idTokenEl.value = token;
+      const payload = decodeJwtPayload(token);
+      payloadEl.textContent = payload ? JSON.stringify(payload, null, 2) : "Failed to decode token.";
+
+      const ps = [
+        "$body = @{ idToken = \"" + token + "\"; rememberMe = $false } | ConvertTo-Json",
+        "Invoke-RestMethod -Method Post -Uri \"" + apiBaseEl.value.trim() + "/api/auth/google\" -ContentType \"application/json\" -Body $body"
+      ].join("\n");
+      psEl.textContent = ps;
+    }
+
+    function getApiBase() {
+      return apiBaseEl.value.trim().replace(/\/$/, "");
+    }
+
+    function setResult(label, payload) {
+      resultEl.textContent = label + "\n" + JSON.stringify(payload, null, 2);
+    }
+
+    function toErrorPayload(error) {
+      if (!error) return { message: "Unknown error" };
+      if (error instanceof Error) return { message: error.message };
+      if (typeof error === "string") return { message: error };
+      return error;
+    }
+
+    function applyAuthResult(resp) {
+      if (resp && resp.appUserId) {
+        verifyAppUserIdEl.value = resp.appUserId;
+      }
+
+      if (resp && resp.requiresEmailConfirmation === true) {
+        const msg = (resp.message || "").toLowerCase();
+        verifyPurposeEl.value = msg.includes("login verification") ? "1" : "0";
+        verifyRememberMeEl.checked = pendingRememberMe;
+      }
+
+      if (resp && resp.tokens) {
+        accessTokenEl.value = resp.tokens.accessToken || "";
+        refreshTokenEl.value = resp.tokens.refreshToken || "";
+      }
+    }
+
+    function initResetFromQuery() {
+      const params = new URLSearchParams(window.location.search);
+      const appUserId = params.get("appUserId");
+      const resetToken = params.get("resetToken");
+
+      if (appUserId) {
+        resetAppUserIdEl.value = appUserId;
+      }
+
+      if (resetToken) {
+        resetTokenEl.value = resetToken;
+      }
+    }
+
+    async function postJson(path, body) {
+      let response;
+      try {
+        response = await fetch(getApiBase() + path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+      } catch (err) {
+        throw {
+          message: "Network error. API unreachable or blocked by CORS.",
+          details: toErrorPayload(err),
+          apiBase: getApiBase(),
+          path
+        };
+      }
+
+      const text = await response.text();
+      let json;
+
+      try {
+        json = text ? JSON.parse(text) : {};
+      } catch {
+        json = { raw: text };
+      }
+
+      if (!response.ok) {
+        throw json;
+      }
+
+      return json;
+    }
+
+    async function getJson(path, accessToken) {
+      let response;
+      try {
+        response = await fetch(getApiBase() + path, {
+          method: "GET",
+          headers: {
+            Authorization: "Bearer " + accessToken
+          }
+        });
+      } catch (err) {
+        throw {
+          message: "Network error. API unreachable or blocked by CORS.",
+          details: toErrorPayload(err),
+          apiBase: getApiBase(),
+          path
+        };
+      }
+
+      const text = await response.text();
+      let json;
+
+      try {
+        json = text ? JSON.parse(text) : {};
+      } catch {
+        json = { raw: text };
+      }
+
+      if (!response.ok) {
+        throw json;
+      }
+
+      return json;
+    }
+
+    function handleCredentialResponse(response) {
+      if (!response || !response.credential) {
+        payloadEl.textContent = "No credential received.";
+        return;
+      }
+      updateViews(response.credential);
+    }
+
+    function initGoogle() {
+      const clientId = clientIdEl.value.trim();
+      if (!clientId) {
+        alert("Client ID is required.");
+        return;
+      }
+
+      if (!window.google || !google.accounts || !google.accounts.id) {
+        alert("Google script not loaded yet. Try again in a moment.");
+        return;
+      }
+
+      document.getElementById("gButton").innerHTML = "";
+      google.accounts.id.initialize({
+        client_id: clientId,
+        callback: handleCredentialResponse,
+        ux_mode: "popup"
+      });
+
+      google.accounts.id.renderButton(
+        document.getElementById("gButton"),
+        { theme: "outline", size: "large", text: "continue_with", width: 320 }
+      );
+    }
+
+    document.getElementById("initBtn").addEventListener("click", initGoogle);
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      if (!idTokenEl.value) {
+        alert("No token to copy.");
+        return;
+      }
+      await navigator.clipboard.writeText(idTokenEl.value);
+      alert("Token copied.");
+    });
+
+    document.getElementById("registerBtn").addEventListener("click", async () => {
+      const email = document.getElementById("regEmail").value.trim();
+      const password = document.getElementById("regPassword").value;
+      const firstName = document.getElementById("regFirstName").value.trim();
+      const lastName = document.getElementById("regLastName").value.trim();
+
+      if (!email || !password || !firstName || !lastName) {
+        setResult("register-local failed", { message: "All register fields are required." });
+        return;
+      }
+
+      try {
+        const resp = await postJson("/api/auth/register-local", {
+          email,
+          password,
+          firstName,
+          lastName
+        });
+        pendingRememberMe = false;
+        applyAuthResult(resp);
+        setResult("register-local success", resp);
+      } catch (err) {
+        setResult("register-local failed", toErrorPayload(err));
+      }
+    });
+
+    document.getElementById("loginBtn").addEventListener("click", async () => {
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const rememberMe = document.getElementById("loginRememberMe").checked;
+
+      if (!email || !password) {
+        setResult("login-local failed", { message: "Email and password are required." });
+        return;
+      }
+
+      try {
+        const resp = await postJson("/api/auth/login-local", {
+          email,
+          password,
+          rememberMe
+        });
+        pendingRememberMe = rememberMe;
+        applyAuthResult(resp);
+        setResult("login-local success", resp);
+      } catch (err) {
+        setResult("login-local failed", toErrorPayload(err));
+      }
+    });
+
+    document.getElementById("googleAuthBtn").addEventListener("click", async () => {
+      const rememberMe = document.getElementById("googleRememberMe").checked;
+      if (!idTokenEl.value.trim()) {
+        alert("Initialize Google sign-in and get an ID token first.");
+        return;
+      }
+
+      try {
+        const resp = await postJson("/api/auth/google", {
+          idToken: idTokenEl.value.trim(),
+          rememberMe
+        });
+        pendingRememberMe = rememberMe;
+        applyAuthResult(resp);
+        setResult("google auth success", resp);
+      } catch (err) {
+        setResult("google auth failed", toErrorPayload(err));
+      }
+    });
+
+    document.getElementById("verifyBtn").addEventListener("click", async () => {
+      const appUserId = verifyAppUserIdEl.value.trim();
+      const code = document.getElementById("verifyCode").value.trim();
+      const purpose = parseInt(verifyPurposeEl.value, 10);
+      const rememberMe = verifyRememberMeEl.checked;
+
+      if (!appUserId || !code) {
+        setResult("verify-code failed", { message: "appUserId and code are required." });
+        return;
+      }
+
+      try {
+        const resp = await postJson("/api/auth/email/verify-code", {
+          appUserId,
+          code,
+          purpose,
+          rememberMe
+        });
+        pendingRememberMe = rememberMe;
+        applyAuthResult(resp);
+        setResult("verify-code success", resp);
+      } catch (err) {
+        setResult("verify-code failed", toErrorPayload(err));
+      }
+    });
+
+    document.getElementById("forgotBtn").addEventListener("click", async () => {
+      const email = document.getElementById("forgotEmail").value.trim();
+      if (!email) {
+        setResult("password/forgot failed", { message: "Email is required." });
+        return;
+      }
+
+      try {
+        const resp = await postJson("/api/auth/password/forgot", { email });
+        setResult("password/forgot success", resp);
+      } catch (err) {
+        setResult("password/forgot failed", toErrorPayload(err));
+      }
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", async () => {
+      const appUserId = resetAppUserIdEl.value.trim();
+      const resetToken = resetTokenEl.value.trim();
+      const newPassword = document.getElementById("resetNewPassword").value;
+      const confirmPassword = document.getElementById("resetConfirmPassword").value;
+
+      if (!appUserId || !resetToken || !newPassword || !confirmPassword) {
+        setResult("password/reset failed", { message: "All reset fields are required." });
+        return;
+      }
+
+      try {
+        const resp = await postJson("/api/auth/password/reset", {
+          appUserId,
+          resetToken,
+          newPassword,
+          confirmPassword
+        });
+        setResult("password/reset success", resp);
+      } catch (err) {
+        setResult("password/reset failed", toErrorPayload(err));
+      }
+    });
+
+    document.getElementById("meBtn").addEventListener("click", async () => {
+      if (!accessTokenEl.value.trim()) {
+        alert("Access token is empty.");
+        return;
+      }
+
+      try {
+        const resp = await getJson("/api/auth/me", accessTokenEl.value.trim());
+        setResult("me success", resp);
+      } catch (err) {
+        setResult("me failed", toErrorPayload(err));
+      }
+    });
+
+    initResetFromQuery();
+  </script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</body>
+</html>

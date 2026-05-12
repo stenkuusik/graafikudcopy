@@ -1,0 +1,777 @@
+@page "/admin"
+@layout Layout.AppLayout
+
+<div style="padding:1.5rem;max-width:80rem;margin:0 auto">
+
+    <!-- Page title -->
+    <div style="margin-bottom:1.5rem">
+        <h1 style="font-size:1.5rem;font-weight:700;color:var(--foreground)">Admin Panel</h1>
+        <p style="font-size:0.9rem;color:var(--muted-foreground)">Manage your team, requests, and overview</p>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs" style="margin-bottom:1.5rem">
+        <button class="tab-btn @(_tab == "requests" ? "active" : "")" @onclick="ShowRequests">
+            <Icon Name="bell" Size="15" />Requests
+            @if (_joinRequests.Count + _swapApprovals.Count > 0)
+            {
+                <span style="display:inline-flex;align-items:center;justify-content:center;width:1.25rem;height:1.25rem;border-radius:9999px;background:var(--destructive);color:white;font-size:0.7rem;font-weight:700">
+                    @(_joinRequests.Count + _swapApprovals.Count)
+                </span>
+            }
+        </button>
+        <button class="tab-btn @(_tab == "overview" ? "active" : "")" @onclick="ShowOverview">
+            <Icon Name="layout-grid" Size="15" />Overview
+        </button>
+        <button class="tab-btn @(_tab == "workers" ? "active" : "")" @onclick="ShowWorkers">
+            <Icon Name="users" Size="15" />Workers
+        </button>
+        <button class="tab-btn @(_tab == "settings" ? "active" : "")" @onclick="ShowSettings">
+            <Icon Name="settings" Size="15" />Settings
+        </button>
+    </div>
+
+    <!-- Requests Tab -->
+    @if (_tab == "requests")
+    {
+        <div style="display:flex;flex-direction:column;gap:1.5rem">
+            <!-- Join requests -->
+            <div>
+                <h2 style="font-size:1rem;font-weight:600;color:var(--foreground);margin-bottom:0.875rem">
+                    Join Requests <span style="font-size:0.8125rem;font-weight:400;color:var(--muted-foreground)">(@_joinRequests.Count)</span>
+                </h2>
+                @if (_joinRequests.Count == 0)
+                {
+                    <div style="background:var(--card);border:1px solid var(--border);border-radius:1rem;padding:1.5rem;text-align:center;color:var(--muted-foreground);font-size:0.9375rem">
+                        No pending join requests
+                    </div>
+                }
+                else
+                {
+                    <div style="display:flex;flex-direction:column;gap:0.75rem">
+                        @foreach (var req in _joinRequests.ToList())
+                        {
+                            var r = req;
+                            <div class="card" style="padding:1rem;border-radius:1rem;display:flex;flex-wrap:wrap;align-items:center;gap:1rem;justify-content:space-between">
+                                <div style="display:flex;align-items:center;gap:0.875rem">
+                                    <div class="avatar avatar-md" style="background:var(--secondary);color:var(--secondary-foreground)">
+                                        @(r.FirstName[0].ToString() + r.LastName[0].ToString())
+                                    </div>
+                                    <div>
+                                        <div style="font-weight:600;color:var(--foreground);font-size:0.9375rem">@r.FirstName @r.LastName</div>
+                                        <div style="font-size:0.8125rem;color:var(--muted-foreground)">@r.Email · Requested @r.RequestedAt</div>
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+                                    @if (_confirmingId == r.Id)
+                                    {
+                                        <select class="form-input form-select" style="height:2rem;font-size:0.8125rem;padding:0 2rem 0 0.5rem;min-width:9rem" @bind="_confirmRole">
+                                            <option value="">Select role...</option>
+                                            @foreach (var role in _allRoles) { <option>@role</option> }
+                                        </select>
+                                        <button class="btn btn-primary btn-sm" @onclick="() => ConfirmJoin(r)">Confirm</button>
+                                        <button class="btn btn-ghost btn-sm" @onclick="() => _confirmingId = 0">Cancel</button>
+                                    }
+                                    else
+                                    {
+                                        <button class="btn btn-primary btn-sm" @onclick='() => { _confirmingId = r.Id; _confirmRole = ""; }'>
+                                            <Icon Name="check" Size="13" />Accept
+                                        </button>
+                                        <button class="btn btn-outline btn-sm" @onclick="() => DeclineJoin(r)">
+                                            <Icon Name="x" Size="13" />Decline
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- Swap approvals -->
+            <div>
+                <h2 style="font-size:1rem;font-weight:600;color:var(--foreground);margin-bottom:0.875rem">
+                    Shift Swap Requests <span style="font-size:0.8125rem;font-weight:400;color:var(--muted-foreground)">(@_swapApprovals.Count)</span>
+                </h2>
+                @if (_swapApprovals.Count == 0)
+                {
+                    <div style="background:var(--card);border:1px solid var(--border);border-radius:1rem;padding:1.5rem;text-align:center;color:var(--muted-foreground);font-size:0.9375rem">
+                        No pending swap requests
+                    </div>
+                }
+                else
+                {
+                    <div style="display:flex;flex-direction:column;gap:0.75rem">
+                        @foreach (var swap in _swapApprovals.ToList())
+                        {
+                            var s = swap;
+                            <div class="card" style="padding:1rem;border-radius:1rem">
+                                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem">
+                                    <div style="font-size:0.9rem;color:var(--foreground)">
+                                        <strong>@s.RequesterName</strong> ↔ <strong>@s.AccepterName</strong>
+                                        <div style="font-size:0.8125rem;color:var(--muted-foreground);margin-top:0.25rem">
+                                            @s.From.Location @s.From.Date @s.From.Time
+                                            <span style="margin:0 0.25rem">→</span>
+                                            @s.To.Location @s.To.Date @s.To.Time
+                                        </div>
+                                        <div style="font-size:0.75rem;color:var(--muted-foreground);margin-top:0.125rem">Agreed: @s.AgreedDate</div>
+                                    </div>
+                                    <div style="display:flex;gap:0.5rem">
+                                        <button class="btn btn-primary btn-sm" @onclick="() => ApproveSwap(s.Id)">
+                                            <Icon Name="check" Size="13" />Approve
+                                        </button>
+                                        <button class="btn btn-outline btn-sm" style="color:var(--destructive);border-color:var(--destructive)" @onclick="() => RejectSwap(s.Id)">
+                                            <Icon Name="x" Size="13" />Reject
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- Overview Tab -->
+    else if (_tab == "overview")
+    {
+        <div style="display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));margin-bottom:1.5rem">
+            @foreach (var stat in _overviewStats)
+            {
+                <div class="card" style="padding:1.25rem;border-radius:1rem">
+                    <div style="font-size:0.8rem;font-weight:500;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.5rem">@stat.Label</div>
+                    <div style="font-size:1.75rem;font-weight:700;color:var(--foreground)">@stat.Value</div>
+                    @if (!string.IsNullOrEmpty(stat.Sub))
+                    {
+                        <div style="font-size:0.8125rem;color:var(--muted-foreground);margin-top:0.125rem">@stat.Sub</div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="card" style="border-radius:1rem;padding:1.25rem">
+            <h3 style="font-size:0.9375rem;font-weight:600;color:var(--foreground);margin-bottom:1rem">Hours this month</h3>
+            <div style="display:flex;flex-direction:column;gap:0.75rem">
+                @foreach (var w in _workers.Take(5))
+                {
+                    var pct = Math.Min(100, (int)((double)w.HoursThisMonth / (w.Workload * 140) * 100));
+                    <div>
+                        <div style="display:flex;justify-content:space-between;margin-bottom:0.375rem;font-size:0.875rem">
+                            <span style="color:var(--foreground)">@w.FirstName @w.LastName</span>
+                            <span style="color:var(--muted-foreground)">@w.HoursThisMonth / @((int)(w.Workload * 140))h</span>
+                        </div>
+                        <div style="height:0.5rem;background:var(--muted);border-radius:9999px;overflow:hidden">
+                            <div style="height:100%;width:@(pct)%;background:@(pct >= 100 ? "var(--success)" : pct >= 80 ? "var(--primary)" : "var(--warning)");border-radius:9999px;transition:width 0.5s"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- Workers Tab -->
+    else if (_tab == "workers")
+    {
+        <!-- Filters -->
+        <div style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem">
+            <div class="input-wrapper" style="flex:1;min-width:12rem;max-width:22rem">
+                <span class="input-icon"><Icon Name="search" Size="14" /></span>
+                <input class="form-input" placeholder="Search workers..." @bind="_search" @bind:event="oninput" />
+            </div>
+            <select class="form-input form-select" style="width:9rem" @bind="_roleFilter">
+                <option value="">All roles</option>
+                @foreach (var r in _allRoles) { <option value="@r">@r</option> }
+            </select>
+            <select class="form-input form-select" style="width:9rem" @bind="_cafeFilter">
+                <option value="">All cafés</option>
+                @foreach (var c in _allCafes) { <option value="@c">@c</option> }
+            </select>
+            <button class="btn btn-primary btn-sm" @onclick="() => _addOpen = true">
+                <Icon Name="user-plus" Size="14" />Add worker
+            </button>
+        </div>
+
+        <!-- Worker table -->
+        <div class="card" style="border-radius:1rem;overflow:hidden">
+            <div style="overflow-x:auto">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Worker</th>
+                            <th>Role</th>
+                            <th>Café</th>
+                            <th>Hours (month)</th>
+                            <th>Shifts</th>
+                            <th>Vacation</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var w in PagedWorkers)
+                        {
+                            var worker = w;
+                            <tr style="cursor:pointer" @onclick="() => OpenWorker(worker)">
+                                <td>
+                                    <div style="display:flex;align-items:center;gap:0.625rem">
+                                        <div class="avatar avatar-sm" style="background:var(--primary);color:var(--primary-foreground)">@w.Initials</div>
+                                        <div>
+                                            <div style="font-weight:500;color:var(--foreground)">@w.FirstName @w.LastName</div>
+                                            <div style="font-size:0.75rem;color:var(--muted-foreground)">@w.EmployeeId</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="badge badge-muted">@w.Role</span></td>
+                                <td style="font-size:0.875rem;color:var(--muted-foreground)">@w.HomeCafe</td>
+                                <td>
+                                    <span style="font-weight:500;color:@(w.HoursThisMonth >= (int)(w.Workload*140) ? "var(--success)" : "var(--foreground)")">
+                                        @w.HoursThisMonth
+                                    </span>
+                                    <span style="color:var(--muted-foreground);font-size:0.8125rem"> / @((int)(w.Workload*140))</span>
+                                </td>
+                                <td style="font-size:0.875rem;color:var(--foreground)">@w.ShiftsThisMonth</td>
+                                <td style="font-size:0.875rem;color:var(--foreground)">@w.VacationUsed/@w.VacationTotal</td>
+                                <td>
+                                    <button class="btn btn-ghost btn-icon btn-sm" @onclick:stopPropagation="true" @onclick="() => OpenWorker(worker)">
+                                        <Icon Name="chevron-right" Size="15" />
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:0.875rem 1rem;border-top:1px solid var(--border)">
+                <span style="font-size:0.8125rem;color:var(--muted-foreground)">
+                    Showing @(_perPage * (_page-1) + 1)–@(Math.Min(_perPage * _page, FilteredWorkers.Count)) of @FilteredWorkers.Count
+                </span>
+                <div class="pagination">
+                    <button class="page-btn" disabled="@(_page == 1)" @onclick="() => _page--">
+                        <Icon Name="chevron-left" Size="14" />
+                    </button>
+                    @for (int i = 1; i <= TotalPages; i++)
+                    {
+                        var p = i;
+                        <button class="page-btn @(_page == p ? "active" : "")" @onclick="() => _page = p">@p</button>
+                    }
+                    <button class="page-btn" disabled="@(_page == TotalPages)" @onclick="() => _page++">
+                        <Icon Name="chevron-right" Size="14" />
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Settings Tab -->
+    else if (_tab == "settings")
+    {
+        <div style="display:flex;flex-direction:column;gap:1.5rem;max-width:44rem">
+
+            <!-- ── General Information ───────────────────────────── -->
+            <div class="card" style="border-radius:1rem;padding:1.25rem">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+                    <div style="display:flex;align-items:center;gap:0.5rem">
+                        <Icon Name="building2" Size="16" Style="color:var(--muted-foreground)" />
+                        <h2 style="font-size:0.875rem;font-weight:600;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.06em">General Information</h2>
+                    </div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:0.875rem">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+                        <div class="form-group">
+                            <label class="form-label">Company name</label>
+                            <input class="form-input" placeholder="e.g. Volta Caffeine" @bind="_coName" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Company type</label>
+                            <select class="form-input form-select" @bind="_coType">
+                                <option value="">Select type...</option>
+                                @foreach (var t in _coTypes) { <option value="@t">@t</option> }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-input form-textarea" rows="2" placeholder="Briefly describe your company..." @bind="_coDescription"></textarea>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+                        <div class="form-group">
+                            <label class="form-label">Contact email</label>
+                            <div class="input-wrapper">
+                                <span class="input-icon"><Icon Name="mail" Size="14" /></span>
+                                <input class="form-input" type="email" placeholder="contact@company.com" @bind="_coEmail" />
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Phone</label>
+                            <div class="input-wrapper">
+                                <span class="input-icon"><Icon Name="phone" Size="14" /></span>
+                                <input class="form-input" type="tel" placeholder="+372 5000 0000" @bind="_coPhone" />
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.75rem">
+                        <div class="form-group">
+                            <label class="form-label">Currency</label>
+                            <select class="form-input form-select" @bind="_coCurrency">
+                                @foreach (var c in _coCurrencies) { <option value="@c">@c</option> }
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Pay day</label>
+                            <input class="form-input" type="number" min="1" max="31" @bind="_coPayDay" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Timezone</label>
+                            <select class="form-input form-select" @bind="_coTimezone">
+                                @foreach (var tz in _coTimezones) { <option value="@tz">@tz</option> }
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:flex-end;gap:0.75rem;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)">
+                    @if (_generalSaved)
+                    {
+                        <span style="font-size:0.8125rem;color:var(--success);display:flex;align-items:center;gap:0.25rem">
+                            <Icon Name="check" Size="13" />Saved
+                        </span>
+                    }
+                    <button class="btn btn-primary btn-sm" @onclick="SaveGeneral">
+                        <Icon Name="check" Size="14" />Save changes
+                    </button>
+                </div>
+            </div>
+
+            <!-- ── Address ───────────────────────────────────────── -->
+            <div class="card" style="border-radius:1rem;padding:1.25rem">
+                <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:1rem">
+                    <Icon Name="map-pin" Size="16" Style="color:var(--muted-foreground)" />
+                    <h2 style="font-size:0.875rem;font-weight:600;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.06em">Address</h2>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:0.75rem">
+                    <div class="form-group">
+                        <label class="form-label">Country</label>
+                        <input class="form-input" placeholder="Estonia" @bind="_coCountry" />
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+                        <div class="form-group">
+                            <label class="form-label">City</label>
+                            <input class="form-input" placeholder="Tallinn" @bind="_coCity" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Postal code</label>
+                            <input class="form-input" placeholder="10115" @bind="_coPostalCode" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Street address</label>
+                        <input class="form-input" placeholder="Tartu mnt 45" @bind="_coStreet" />
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.75rem">
+                        <div class="form-group">
+                            <label class="form-label">House number</label>
+                            <input class="form-input" placeholder="45" @bind="_coHouseNr" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Apartment</label>
+                            <input class="form-input" placeholder="12" @bind="_coAptNr" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">County / State</label>
+                            <input class="form-input" placeholder="Harju County" @bind="_coCounty" />
+                        </div>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:flex-end;gap:0.75rem;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)">
+                    @if (_addressSaved)
+                    {
+                        <span style="font-size:0.8125rem;color:var(--success);display:flex;align-items:center;gap:0.25rem">
+                            <Icon Name="check" Size="13" />Saved
+                        </span>
+                    }
+                    <button class="btn btn-primary btn-sm" @onclick="SaveAddress">
+                        <Icon Name="check" Size="14" />Save changes
+                    </button>
+                </div>
+            </div>
+
+            <!-- ── Company Roles ─────────────────────────────────── -->
+            <div class="card" style="border-radius:1rem;padding:1.25rem">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.875rem">
+                    <div style="display:flex;align-items:center;gap:0.5rem">
+                        <Icon Name="shield" Size="16" Style="color:var(--muted-foreground)" />
+                        <h2 style="font-size:0.875rem;font-weight:600;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.06em">Company Roles</h2>
+                    </div>
+                    <span style="font-size:0.8125rem;color:var(--muted-foreground)">@_coRoles.Count role@(_coRoles.Count == 1 ? "" : "s")</span>
+                </div>
+
+                @if (_coRoles.Count == 0)
+                {
+                    <div style="padding:1rem;text-align:center;color:var(--muted-foreground);font-size:0.875rem;font-style:italic;margin-bottom:0.75rem">
+                        No roles defined yet — add one below.
+                    </div>
+                }
+                else
+                {
+                    <div style="display:flex;flex-direction:column;gap:0.125rem;margin-bottom:0.875rem">
+                        @foreach (var role in _coRoles.ToList())
+                        {
+                            var r = role;
+                            @if (_editingRole == r)
+                            {
+                                <!-- Inline edit row -->
+                                <div style="display:flex;align-items:center;gap:0.5rem;padding:0.375rem 0.5rem;background:var(--surface-raised);border-radius:0.625rem;border:1px solid var(--primary)">
+                                    <input class="form-input" style="flex:1;height:2rem;font-size:0.875rem;padding:0 0.5rem"
+                                           @bind="_editingRoleName" @bind:event="oninput"
+                                           @onkeydown="@(e => { if (e.Key == "Enter") SaveRoleEdit(r); else if (e.Key == "Escape") CancelRoleEdit(); })" />
+                                    <button class="btn btn-primary btn-icon btn-sm" @onclick="() => SaveRoleEdit(r)" title="Save">
+                                        <Icon Name="check" Size="13" />
+                                    </button>
+                                    <button class="btn btn-ghost btn-icon btn-sm" @onclick="CancelRoleEdit" title="Cancel">
+                                        <Icon Name="x" Size="13" />
+                                    </button>
+                                </div>
+                            }
+                            else
+                            {
+                                <!-- Read row -->
+                                <div style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0.625rem;border-radius:0.625rem;border:1px solid transparent;transition:background 0.15s"
+                                     @onmouseenter="() => _hoveredRole = r"
+                                     @onmouseleave="() => _hoveredRole = null">
+                                    <Icon Name="grip-vertical" Size="14" Style="color:var(--muted-foreground);opacity:0.4;flex-shrink:0" />
+                                    <span style="flex:1;font-size:0.875rem;color:var(--foreground)">@r</span>
+                                    <button class="btn btn-ghost btn-icon btn-sm"
+                                            style="opacity:@(_hoveredRole == r ? "1" : "0");transition:opacity 0.15s"
+                                            @onclick="() => StartEditRole(r)" title="Rename">
+                                        <Icon Name="pencil" Size="13" />
+                                    </button>
+                                    <button class="btn btn-ghost btn-icon btn-sm"
+                                            style="color:var(--destructive);opacity:@(_hoveredRole == r ? "1" : "0");transition:opacity 0.15s"
+                                            @onclick="() => DeleteRole(r)" title="Delete role">
+                                        <Icon Name="trash-2" Size="13" />
+                                    </button>
+                                </div>
+                            }
+                        }
+                    </div>
+                }
+
+                <!-- Add new role -->
+                <div style="display:flex;gap:0.5rem;border-top:1px solid var(--border);padding-top:0.875rem">
+                    <input class="form-input" style="flex:1;font-size:0.875rem" placeholder="New role name..."
+                           @bind="_coNewRole" @bind:event="oninput"
+                           @onkeydown="@(e => { if (e.Key == "Enter") AddCompanyRole(); })" />
+                    <button class="btn btn-outline btn-sm" @onclick="AddCompanyRole">
+                        <Icon Name="plus" Size="14" />Add
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    }
+</div>
+
+<!-- Worker detail dialog -->
+@if (_selectedWorker != null)
+{
+    <div class="overlay" @onclick="() => _selectedWorker = null">
+        <div class="dialog dialog-lg" @onclick:stopPropagation="true" style="max-height:90vh;overflow-y:auto">
+            <div class="dialog-header" style="padding:1.5rem 1.5rem 0">
+                <div style="display:flex;align-items:center;gap:0.875rem;margin-bottom:0.5rem">
+                    <div class="avatar avatar-lg" style="background:var(--primary);color:var(--primary-foreground)">@_selectedWorker.Initials</div>
+                    <div>
+                        <h3 style="font-size:1.125rem;font-weight:700;color:var(--foreground)">@_selectedWorker.FirstName @_selectedWorker.LastName</h3>
+                        <p style="font-size:0.875rem;color:var(--muted-foreground)">@_selectedWorker.Position · @_selectedWorker.HomeCafe</p>
+                    </div>
+                    <button class="btn btn-ghost btn-icon btn-sm" style="margin-left:auto" @onclick="() => _selectedWorker = null">
+                        <Icon Name="x" Size="16" />
+                    </button>
+                </div>
+            </div>
+            <div style="padding:1rem 1.5rem 1.5rem;display:flex;flex-direction:column;gap:1.25rem">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+                    <ProfileField Label="Employee ID"   Value="@_selectedWorker.EmployeeId" />
+                    <ProfileField Label="Start date"    Value="@_selectedWorker.StartDate" />
+                    <ProfileField Label="Email"         Value="@_selectedWorker.Email" />
+                    <ProfileField Label="Phone"         Value="@_selectedWorker.Phone" />
+                    <ProfileField Label="Hourly rate"   Value="@_selectedWorker.HourlyRate" />
+                    <ProfileField Label="Contract"      Value="@_selectedWorker.ContractType" />
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem">
+                    <div style="background:var(--surface-raised);border-radius:0.75rem;padding:0.875rem;text-align:center">
+                        <div style="font-size:1.5rem;font-weight:700;color:var(--foreground)">@_selectedWorker.HoursThisMonth</div>
+                        <div style="font-size:0.75rem;color:var(--muted-foreground)">Hours (month)</div>
+                    </div>
+                    <div style="background:var(--surface-raised);border-radius:0.75rem;padding:0.875rem;text-align:center">
+                        <div style="font-size:1.5rem;font-weight:700;color:var(--success)">@(_selectedWorker.VacationTotal - _selectedWorker.VacationUsed)</div>
+                        <div style="font-size:0.75rem;color:var(--muted-foreground)">Vacation left</div>
+                    </div>
+                    <div style="background:var(--surface-raised);border-radius:0.75rem;padding:0.875rem;text-align:center">
+                        <div style="font-size:1.5rem;font-weight:700;color:var(--foreground)">@_selectedWorker.SickDaysUsed</div>
+                        <div style="font-size:0.75rem;color:var(--muted-foreground)">Sick days</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Add worker dialog -->
+@if (_addOpen)
+{
+    <div class="overlay" @onclick="() => _addOpen = false">
+        <div class="dialog" @onclick:stopPropagation="true">
+            @if (_addStep == "form")
+            {
+                <div class="dialog-header">Add worker</div>
+                <div class="dialog-body">
+                    <div class="space-y-4">
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+                            <div class="form-group">
+                                <label class="form-label">First name</label>
+                                <input class="form-input" placeholder="Jane" @bind="_addFirst" />
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Last name</label>
+                                <input class="form-input" placeholder="Doe" @bind="_addLast" />
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Email</label>
+                            <input class="form-input" type="email" placeholder="jane@example.com" @bind="_addEmail" />
+                        </div>
+                        <div class="dialog-footer" style="padding:0;margin-top:0.5rem">
+                            <button class="btn btn-outline flex-1" @onclick="() => _addOpen = false">Cancel</button>
+                            <button class="btn btn-gradient flex-1" @onclick="SubmitAddWorker">Send invite</button>
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div style="padding:2rem 1.5rem;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1rem">
+                    <div class="avatar avatar-xl" style="background:var(--primary);color:var(--primary-foreground)">
+                        @(!string.IsNullOrEmpty(_addFirst) ? _addFirst[0].ToString() : "?")
+                    </div>
+                    <div>
+                        <h3 style="font-size:1.125rem;font-weight:700;color:var(--foreground);margin-bottom:0.25rem">Invite sent!</h3>
+                        <p style="font-size:0.9rem;color:var(--muted-foreground)">@_addFirst @_addLast has been invited.</p>
+                    </div>
+                    <div style="background:var(--surface-raised);border-radius:0.75rem;padding:0.875rem 1.25rem;width:100%;display:flex;align-items:center;justify-content:space-between">
+                        <span style="font-family:monospace;font-weight:600;color:var(--foreground)">@_generatedId</span>
+                        <button class="btn btn-ghost btn-sm" @onclick="CopyId"><Icon Name="copy" Size="14" />Copy</button>
+                    </div>
+                    <button class="btn btn-primary" @onclick="ResetAdd">Done</button>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private string _tab = "requests";
+    private string _search = "";
+    private string _roleFilter = "";
+    private string _cafeFilter = "";
+    private int _page = 1;
+    private int _perPage = 8;
+
+    private Worker? _selectedWorker;
+    private bool _addOpen;
+    private string _addStep = "form";
+    private string _addFirst = "";
+    private string _addLast = "";
+    private string _addEmail = "";
+    private string _generatedId = "";
+
+    private int _confirmingId;
+    private string _confirmRole = "";
+
+    private readonly string[] _allRoles = { "Barista","Senior","Junior","Cashier","Manager","Administrator" };
+    private readonly string[] _allCafes = { "Volta","Viru","Harju" };
+
+    private List<JoinRequest> _joinRequests = new()
+    {
+        new(101,"Rasmus","Kallas","rasmus.kallas@example.com","11.03.2026"),
+        new(102,"Helena","Saar","helena.saar@example.com","12.03.2026"),
+    };
+
+    private List<SwapApproval> _swapApprovals = new()
+    {
+        new(1,"Maria K.","Anna L.",new("Volta","10 Dec","7:30-13:30"),new("Volta","12 Dec","13:30-21:30"),"05/12/25"),
+        new(2,"Priit S.","Mart T.", new("Volta","15 Dec","7:30-13:30"),new("Volta","16 Dec","13:30-21:30"),"06/12/25"),
+    };
+
+    private readonly List<Worker> _workers = new()
+    {
+        new(1,"Kreete","Koppel","KK","Senior","Senior Barista","Volta","kreete.koppel@example.com","+372 5234 5678","EMP-2023-0089","01.06.2023","9.00€",142,28,8,3,16,"Full-time",1.0),
+        new(2,"Anna","Laas","AL","Senior","Senior Barista","Volta","anna.laas@example.com","+372 5345 6789","EMP-2023-0102","15.09.2023","8.75€",128,28,14,0,14,"Full-time",1.0),
+        new(3,"Priit","Sepp","PS","Cashier","Cashier","Volta","priit.sepp@example.com","+372 5456 7890","EMP-2024-0056","10.01.2024","7.50€",156,28,5,7,18,"Full-time",1.0),
+        new(4,"Liis","Rebane","LR","Cashier","Cashier","Viru","liis.rebane@example.com","+372 5567 8901","EMP-2024-0078","01.03.2024","7.50€",120,28,12,2,13,"Part-time",0.5),
+        new(5,"Mart","Tamm","MT","Cashier","Cashier","Volta","mart.tamm@example.com","+372 5678 9012","EMP-2024-0095","15.05.2024","7.25€",134,28,3,1,15,"Full-time",1.0),
+        new(6,"Kati","Vaher","KV","Junior","Junior Barista","Harju","kati.vaher@example.com","+372 5789 0123","EMP-2024-0128","01.08.2024","7.00€",98,28,0,0,11,"Part-time",0.5),
+        new(7,"Maria","Kuusk","MK","Barista","Barista","Volta","maria.kuusk@example.com","+372 5890 1234","EMP-2024-0135","15.02.2024","7.50€",148,28,10,4,17,"Full-time",1.0),
+        new(8,"Jaan","Mets","JM","Barista","Barista","Viru","jaan.mets@example.com","+372 5901 2345","EMP-2023-0145","01.11.2023","8.00€",152,28,16,2,17,"Full-time",1.0),
+    };
+
+    private List<(string Label, string Value, string Sub)> _overviewStats => new()
+    {
+        ("Total workers", _workers.Count.ToString(), ""),
+        ("Hours this month", _workers.Sum(w => w.HoursThisMonth).ToString(), "across all workers"),
+        ("Pending requests", (_joinRequests.Count + _swapApprovals.Count).ToString(), "join + swaps"),
+        ("Active locations", "3", "Volta, Viru, Harju"),
+    };
+
+    private List<Worker> FilteredWorkers => _workers
+        .Where(w =>
+            (string.IsNullOrEmpty(_search) || $"{w.FirstName} {w.LastName}".Contains(_search, StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrEmpty(_roleFilter) || w.Role == _roleFilter) &&
+            (string.IsNullOrEmpty(_cafeFilter) || w.HomeCafe == _cafeFilter))
+        .ToList();
+
+    private List<Worker> PagedWorkers => FilteredWorkers.Skip((_page - 1) * _perPage).Take(_perPage).ToList();
+    private int TotalPages => Math.Max(1, (int)Math.Ceiling((double)FilteredWorkers.Count / _perPage));
+
+    private void OpenWorker(Worker w) => _selectedWorker = w;
+
+    private void ConfirmJoin(JoinRequest req)
+    {
+        if (string.IsNullOrEmpty(_confirmRole)) return;
+        _joinRequests.Remove(req);
+        _confirmingId = 0;
+        _confirmRole = "";
+    }
+
+    private void DeclineJoin(JoinRequest req) => _joinRequests.Remove(req);
+
+    private void ApproveSwap(int id) => _swapApprovals.RemoveAll(s => s.Id == id);
+    private void RejectSwap(int id)  => _swapApprovals.RemoveAll(s => s.Id == id);
+
+    private void SubmitAddWorker()
+    {
+        if (string.IsNullOrWhiteSpace(_addFirst) || string.IsNullOrWhiteSpace(_addEmail)) return;
+        _generatedId = $"EMP-{DateTime.Now.Year}-{Random.Shared.Next(1000,9999)}";
+        _addStep = "success";
+    }
+
+    private void ResetAdd()
+    {
+        _addOpen = false;
+        _addStep = "form";
+        _addFirst = _addLast = _addEmail = _generatedId = "";
+    }
+
+    private void ShowRequests() => _tab = "requests";
+    private void ShowOverview() => _tab = "overview";
+    private void ShowWorkers()  => _tab = "workers";
+    private void ShowSettings() => _tab = "settings";
+    private void CopyId() { /* TODO: clipboard copy */ }
+
+    // ── Company Settings state ───────────────────────────────────────────────
+
+    // General
+    private string _coName        = "Volta Caffeine";
+    private string _coType        = "Restaurant";
+    private string _coDescription = "";
+    private string _coEmail       = "contact@voltacaffeine.ee";
+    private string _coPhone       = "+372 5000 0000";
+    private string _coCurrency    = "EUR";
+    private int    _coPayDay      = 10;
+    private string _coTimezone    = "Europe/Tallinn";
+
+    // Address
+    private string _coCountry    = "Estonia";
+    private string _coCity       = "Tallinn";
+    private string _coPostalCode = "10115";
+    private string _coStreet     = "Tartu mnt";
+    private string _coHouseNr   = "45";
+    private string _coAptNr     = "";
+    private string _coCounty    = "Harju County";
+
+    // Roles
+    private List<string> _coRoles   = new() { "Barista", "Senior", "Junior", "Cashier", "Manager" };
+    private string       _coNewRole = "";
+    private string?      _editingRole     = null;
+    private string       _editingRoleName = "";
+    private string?      _hoveredRole     = null;
+
+    // Save feedback
+    private bool _generalSaved;
+    private bool _addressSaved;
+
+    private readonly string[] _coTypes      = { "Restaurant","Retail","Office","Warehouse","Service","Other" };
+    private readonly string[] _coCurrencies = { "EUR","USD","GBP","SEK","NOK" };
+    private readonly string[] _coTimezones  = { "Europe/Tallinn","Europe/Helsinki","Europe/Riga","Europe/Vilnius","UTC" };
+
+    private async Task SaveGeneral()
+    {
+        // TODO: call API PUT /api/establishments/{id}/general
+        _generalSaved = true;
+        StateHasChanged();
+        await Task.Delay(2000);
+        _generalSaved = false;
+        StateHasChanged();
+    }
+
+    private async Task SaveAddress()
+    {
+        // TODO: call API PUT /api/establishments/{id}/address
+        _addressSaved = true;
+        StateHasChanged();
+        await Task.Delay(2000);
+        _addressSaved = false;
+        StateHasChanged();
+    }
+
+    private void AddCompanyRole()
+    {
+        var trimmed = _coNewRole.Trim();
+        if (!string.IsNullOrEmpty(trimmed) && !_coRoles.Contains(trimmed))
+        {
+            _coRoles.Add(trimmed);
+            _coNewRole = "";
+            // TODO: call API PUT /api/establishments/{id}/roles
+        }
+    }
+
+    private void StartEditRole(string role)
+    {
+        _editingRole     = role;
+        _editingRoleName = role;
+    }
+
+    private void SaveRoleEdit(string oldRole)
+    {
+        var trimmed = _editingRoleName.Trim();
+        if (!string.IsNullOrEmpty(trimmed))
+        {
+            var idx = _coRoles.IndexOf(oldRole);
+            if (idx >= 0) _coRoles[idx] = trimmed;
+            // TODO: call API PUT /api/establishments/{id}/roles
+        }
+        CancelRoleEdit();
+    }
+
+    private void CancelRoleEdit()
+    {
+        _editingRole     = null;
+        _editingRoleName = "";
+    }
+
+    private void DeleteRole(string role)
+    {
+        _coRoles.Remove(role);
+        // TODO: call API PUT /api/establishments/{id}/roles
+    }
+
+    // ────────────────────────────────────────────────────────────────────────
+
+    record JoinRequest(int Id, string FirstName, string LastName, string Email, string RequestedAt);
+    record SwapApproval(int Id, string RequesterName, string AccepterName, ShiftSlot From, ShiftSlot To, string AgreedDate);
+    record ShiftSlot(string Location, string Date, string Time);
+    record Worker(int Id, string FirstName, string LastName, string Initials, string Role, string Position,
+        string HomeCafe, string Email, string Phone, string EmployeeId, string StartDate, string HourlyRate,
+        int HoursThisMonth, int VacationTotal, int VacationUsed, int SickDaysUsed, int ShiftsThisMonth,
+        string ContractType, double Workload);
+}

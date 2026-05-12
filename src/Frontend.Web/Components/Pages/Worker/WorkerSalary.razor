@@ -1,0 +1,1591 @@
+@page "/worker-salary"
+@inject ISchedulingClient SchedulingClient
+@inject NavigationManager Navigation
+@inject Frontend.Web.Services.RoleService RoleService
+
+<PageTitle>Salary</PageTitle>
+<WorkerNavigation />
+
+<div class="page-bg">
+    <div class="page-padded">
+
+        <!-- ── Page header ── -->
+        <div class="page-header-row" style="margin-bottom:1.5rem;">
+            <div>
+                <h1 class="page-title" style="font-weight:700;">
+                    <span>My Salary</span>
+                </h1>
+                <p class="page-subtitle">
+                    @(_salary?.Month ?? "December 2024")
+                </p>
+                <div class="salary-month-picker">
+                    <label class="salary-month-picker-label">Month</label>
+                    <div class="salary-month-picker-field">
+                        <div class="salary-month-picker-icon" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M8 2v4"/>
+                                <path d="M16 2v4"/>
+                                <rect width="18" height="18" x="3" y="4" rx="2"/>
+                                <path d="M3 10h18"/>
+                            </svg>
+                        </div>
+                        <select class="salary-month-picker-select" value="@_selectedSalaryMonthKey" @onchange="OnSalaryMonthChanged" aria-label="Select salary month">
+                            @foreach (var option in _salaryMonthOptions)
+                            {
+                                <option value="@option.Key">@option.Label</option>
+                            }
+                        </select>
+                        <div class="salary-month-picker-chevron" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="6 9 12 15 18 9"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div style="display:flex;align-items:flex-start;gap:0.75rem;">
+                @if (_salary is not null)
+                {
+                    <button type="button"
+                            style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0.875rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);font-size:0.875rem;font-weight:500;cursor:pointer;color:var(--foreground);transition:all 0.15s;white-space:nowrap;margin-top:0.45rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--destructive);">
+                            <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                            <line x1="16" y1="13" x2="8" y2="13"/>
+                            <line x1="16" y1="17" x2="8" y2="17"/>
+                            <line x1="10" y1="9" x2="8" y2="9"/>
+                        </svg>
+                        Get salary information as a PDF
+                    </button>
+                }
+            </div>
+        </div>
+
+        <!-- ════════════════════ SALARY TAB ════════════════════ -->
+        @if (true)
+        {
+            @if (_salary is not null)
+            {
+                <!-- Stats tiles -->
+                <div class="stats-4">
+                    <div class="stat-tile">
+                        <div class="stat-tile-header">
+                            <div>
+                                <p class="stat-tile-label">Net salary</p>
+                                <p class="stat-tile-value">@_salary.NetSalary.ToString("0")€</p>
+                                <span class="stat-tile-badge">After tax</span>
+                            </div>
+                            <div class="stat-icon-box stat-icon-primary">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-tile">
+                        <div class="stat-tile-header">
+                            <div>
+                                <p class="stat-tile-label">Hours worked</p>
+                                <p class="stat-tile-value">@_salary.HoursWorked h</p>
+                                <p class="stat-tile-sub">+@_salary.OvertimeHours h overtime</p>
+                            </div>
+                            <div class="stat-icon-box stat-icon-primary">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-tile">
+                        <div class="stat-tile-header">
+                            <div>
+                                <p class="stat-tile-label">Vacation</p>
+                                <p class="stat-tile-value">@_salary.VacationDaysUsed days</p>
+                                <span class="stat-tile-badge">Used</span>
+                            </div>
+                            <div class="stat-icon-box stat-icon-primary">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8c0-2.76-2.46-5-5.5-5S2 5.24 2 8h2l1-1 1 1h4"/><path d="M13 7.14A5.82 5.82 0 0 1 16.5 6c3.04 0 5.5 2.24 5.5 5h-3l-1-1-1 1h-3"/><path d="M5.89 9.71c-2.15 2.15-2.3 5.47-.35 7.43l4.24-4.25.7-.7.71-.71 2.12-2.12c-1.95-1.96-5.27-1.8-7.42.35z"/><path d="M11 15.5c.5 2.5-.17 4.5-1 6.5h4c2-5.5-.5-12-1-14"/></svg>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-tile">
+                        <div class="stat-tile-header">
+                            <div>
+                                <p class="stat-tile-label">Sick leave</p>
+                                <p class="stat-tile-value">@_salary.SickDaysUsed days</p>
+                                <span class="stat-tile-badge">Used</span>
+                            </div>
+                            <div class="stat-icon-box stat-icon-sick">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <!-- Monthly breakdown -->
+                    <div class="card-section">
+                        <h2 style="margin:0 0 1rem;font-size:1.125rem;font-weight:600;display:flex;align-items:center;gap:0.5rem;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            Monthly Breakdown
+                        </h2>
+                        @foreach (var line in _salary.Lines)
+                        {
+                            <div class="detail-row"><span>@line.Label</span><span style="font-weight:500;">@line.Amount.ToString("0.00")€</span></div>
+                            <div class="sep"></div>
+                        }
+                        <div style="display:flex;align-items:center;justify-content:space-between;padding:0.5rem 0.75rem;margin-top:0.5rem;background:hsl(131 8% 91% / 0.3);border-radius:0.5rem;">
+                            <span style="font-weight:600;">Gross total</span>
+                            <span style="font-weight:700;font-size:1.125rem;">@(_salary.Lines.Sum(l => l.Amount).ToString("0.00"))€</span>
+                        </div>
+                        <div class="detail-row" style="color:var(--destructive);margin-top:0.5rem;padding:0.5rem 0;">
+                            <span style="color:var(--foreground);">Income tax (@((int)(_salary.TaxRate * 100))%)</span>
+                            <span>-@((_salary.Lines.Sum(l => l.Amount) * _salary.TaxRate).ToString("0.00"))€</span>
+                        </div>
+                        <div class="sep"></div>
+                        <div style="display:flex;align-items:center;justify-content:space-between;padding:0.75rem;background:hsl(131 8% 58% / 0.1);border-radius:0.5rem;margin-top:0.5rem;">
+                            <span style="font-weight:700;">Net salary</span>
+                            <span style="font-size:1.25rem;font-weight:700;color:var(--primary);">@_salary.NetSalary.ToString("0.00")€</span>
+                        </div>
+                    </div>
+
+                    <!-- Insights -->
+                    <div style="display:grid;gap:1rem;align-content:start;">
+                        @foreach (var insight in _salary.Insights)
+                        {
+                            var key = insight.Title;
+                            var isOpen = _expandedInsight == key;
+                            <div class="card-section @(insight.Tone == "lilac" ? "insight-sick" : string.Empty)"
+                                 style="cursor:pointer;user-select:none;"
+                                 @onclick="() => _expandedInsight = isOpen ? null : key">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;">
+                                    <div>
+                                        <h3 style="margin:0 0 0.25rem;font-size:1rem;font-weight:600;">@insight.Title</h3>
+                                        <p style="margin:0;color:var(--muted-foreground);font-size:0.8125rem;line-height:1.5;">@insight.Description</p>
+                                    </div>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex:none;color:var(--muted-foreground);transition:transform 0.2s;transform:rotate(@(isOpen ? "180deg" : "0deg"))"><polyline points="6 9 12 15 18 9"/></svg>
+                                </div>
+                                @if (isOpen)
+                                {
+                                    <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);display:grid;gap:0.5rem;">
+                                        @if (insight.Title == "Vacation Details")
+                                        {
+                                            @InsightRow("Days used this month",  $"{_salary.VacationDaysUsed} days")
+                                            @InsightRow("Daily rate",            $"{_salary.VacationDailyRate:0.00} €/day")
+                                            @InsightRow("Vacation pay this month", $"{_salary.VacationDaysUsed * _salary.VacationDailyRate:0.00} €")
+                                            @InsightRow("Annual allowance",      $"{_settings.VacationDaysPerYear} days")
+                                            @InsightRow("Days remaining",        $"{_settings.VacationDaysPerYear - _salary.VacationDaysUsed} days", highlight: true)
+                                        }
+                                        else if (insight.Title == "Sick Leave Details")
+                                        {
+                                            var unpaidDays   = Math.Min(_salary.SickDaysUsed, 3);
+                                            var employerDays = Math.Max(0, Math.Min(_salary.SickDaysUsed - 3, 5));
+                                            var insuranceDays = Math.Max(0, _salary.SickDaysUsed - 8);
+                                            @InsightRow("Days used this month",  $"{_salary.SickDaysUsed} days")
+                                            @InsightRow("Unpaid days (1–3)",     $"{unpaidDays} days")
+                                            @InsightRow($"Employer paid days (4–8, {_settings.SickLeaveEmployerPct}%)", $"{employerDays} days")
+                                            @InsightRow("Employer sick pay",     $"{_salary.SickDailyRate * employerDays * _settings.SickLeaveEmployerPct / 100m:0.00} €")
+                                            @if (insuranceDays > 0)
+                                            {
+                                                @InsightRow("Health insurance days (9+)", $"{insuranceDays} days")
+                                                @InsightRow("Insurance sick pay",  $"{_salary.HealthInsuranceSickPay:0.00} €")
+                                            }
+                                        }
+                                        else if (insight.Title == "Study Leave Details")
+                                        {
+                                            var studyDailyRate = _salary.StudyLeaveDaysUsed > 0 ? (_salary.Lines.FirstOrDefault(l => l.Label.StartsWith("Study"))?.Amount ?? 0m) / _salary.StudyLeaveDaysUsed : 0m;
+                                            @InsightRow("Days used this month",  $"{_salary.StudyLeaveDaysUsed} days")
+                                            @InsightRow("Daily rate",            $"{studyDailyRate:0.00} €/day")
+                                            @InsightRow("Study leave pay",       $"{_salary.StudyLeaveDaysUsed * studyDailyRate:0.00} €")
+                                            @InsightRow("Annual limit",          "30 days")
+                                            @InsightRow("Days remaining",        $"{30 - _salary.StudyLeaveDaysUsed} days", highlight: true)
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div style="text-align:center;padding:3rem;color:var(--muted-foreground);">Loading salary data...</div>
+            }
+        }
+
+        <!-- ════════════════════ BONUSES TAB (admin only) ════════════════════ -->
+        @if (false)
+        {
+            var self            = _workers.First(w => w.Id == CurrentAdminWorkerId);
+            var teamWorkers     = _workers
+                .Where(w => w.Id != CurrentAdminWorkerId &&
+                            (_bonusCafeFilter == "All" || w.HomeCafe.Equals(_bonusCafeFilter, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+            var totalBonusCost  = _workers.Sum(w => GetEffectiveBonus(w));
+            var assignedCount   = _workers.Count(w => HasBonus(w));
+            var selfMode        = GetBonusMode(self.Id);
+            var selfTotal       = GetEffectiveBonus(self);
+            var selfHasBonus    = HasBonus(self);
+            var selfIsPending   = _selfBonusPending.Contains(self.Id);
+            var selfIsSubmitted = _submittedWorkers.Contains(self.Id);
+
+            <!-- Summary cards -->
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem;margin-bottom:1.5rem;">
+                <div style="background:var(--card);border:1px solid var(--border);border-radius:0.75rem;padding:1rem;">
+                    <p style="font-size:0.7rem;font-weight:600;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.04em;margin:0 0 0.375rem;">Employees</p>
+                    <p style="font-size:1.5rem;font-weight:700;margin:0;color:var(--foreground);">@_workers.Count</p>
+                </div>
+                <div style="background:var(--card);border:1px solid var(--border);border-radius:0.75rem;padding:1rem;">
+                    <p style="font-size:0.7rem;font-weight:600;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.04em;margin:0 0 0.375rem;">Bonuses Assigned</p>
+                    <p style="font-size:1.5rem;font-weight:700;margin:0;color:@(assignedCount > 0 ? "hsl(196 24% 46%)" : "var(--foreground)");">@assignedCount<span style="font-size:0.875rem;font-weight:400;color:var(--muted-foreground);">/@_workers.Count</span></p>
+                </div>
+                <div style="background:var(--card);border:1px solid var(--border);border-radius:0.75rem;padding:1rem;">
+                    <p style="font-size:0.7rem;font-weight:600;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.04em;margin:0 0 0.375rem;">Total Bonus Cost</p>
+                    <p style="font-size:1.5rem;font-weight:700;margin:0;color:@(totalBonusCost > 0 ? "hsl(164 19% 38%)" : "var(--foreground)");">€@totalBonusCost.ToString("0.00")</p>
+                </div>
+            </div>
+
+            <!-- ── YOUR BONUS ── -->
+            <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span style="font-size:0.75rem;font-weight:700;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.05em;">Your Bonus</span>
+            </div>
+
+            <div style="background:@(selfIsPending ? "hsl(38 62% 52% / 0.05)" : "var(--card)");border:@(selfIsPending ? "1.5px dashed hsl(38 62% 52% / 0.6)" : selfIsSubmitted ? "1px solid hsl(123 25% 65% / 0.4)" : "1px solid var(--border)");border-radius:0.875rem;padding:1rem 1.125rem;display:flex;align-items:center;gap:0.875rem;cursor:pointer;transition:box-shadow 0.15s;margin-bottom:1.75rem;@(selfIsSubmitted && !selfIsPending ? "border-left:3px solid hsl(123 25% 45%);" : "")"
+                 @onclick="() => OpenWorkerModal(self)"
+                 onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,0.08)'"
+                 onmouseout="this.style.boxShadow='none'">
+
+                <!-- Avatar -->
+                <div style="width:2.5rem;height:2.5rem;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;background:@(selfIsSubmitted ? "hsl(123 25% 55% / 0.15)" : "hsl(64 20% 80% / 0.35)");color:@(selfIsSubmitted ? "hsl(164 19% 38%)" : "var(--foreground)");flex:none;">@self.Initials</div>
+
+                <!-- Name + Role -->
+                <div style="flex:1;min-width:0;">
+                    <p style="font-size:0.875rem;font-weight:600;margin:0;color:var(--foreground);display:flex;align-items:center;gap:0.5rem;">
+                        @self.FullName
+                        <span style="font-size:0.6875rem;font-weight:700;padding:0.1rem 0.5rem;border-radius:999px;background:hsl(64 20% 80% / 0.6);color:var(--muted-foreground);">You</span>
+                    </p>
+                    <p style="font-size:0.75rem;color:var(--muted-foreground);margin:0;">@self.Position · @self.HomeCafe</p>
+                </div>
+
+                <!-- Right: status + action -->
+                <div style="display:flex;align-items:center;gap:0.5rem;flex:none;" @onclick:stopPropagation="true">
+                    @if (selfIsPending)
+                    {
+                        <span style="display:flex;align-items:center;gap:0.3rem;font-size:0.75rem;font-weight:700;color:hsl(38 55% 30%);background:hsl(38 62% 52% / 0.15);padding:0.3rem 0.875rem;border-radius:999px;border:1px solid hsl(38 62% 52% / 0.35);">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+                            Pending approval
+                        </span>
+                    }
+                    else if (selfIsSubmitted)
+                    {
+                        <span style="display:flex;align-items:center;gap:0.3rem;font-size:0.75rem;font-weight:700;color:hsl(164 19% 35%);background:hsl(123 25% 55% / 0.14);padding:0.3rem 0.875rem;border-radius:999px;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            Done
+                        </span>
+                    }
+                    else
+                    {
+                        @if (selfHasBonus)
+                        {
+                            <span style="font-size:0.75rem;font-weight:600;color:hsl(196 24% 46%);background:hsl(196 24% 46% / 0.1);padding:0.3rem 0.75rem;border-radius:999px;white-space:nowrap;">
+                                +€@selfTotal.ToString("0.##")
+                            </span>
+                        }
+                        <button type="button" @onclick="() => OpenAddBonus(self)"
+                                style="display:flex;align-items:center;gap:0.3rem;padding:0.375rem 0.875rem;border-radius:0.5rem;border:1.5px solid var(--border);background:transparent;cursor:pointer;font-size:0.8125rem;font-weight:600;color:var(--foreground);transition:background 0.15s;white-space:nowrap;"
+                                onmouseover="this.style.background='hsl(64 20% 80% / 0.3)'"
+                                onmouseout="this.style.background='transparent'">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            Add bonus
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <!-- ── Team Bonuses subheading ── -->
+            <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;flex-wrap:wrap;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span style="font-size:0.75rem;font-weight:700;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.05em;">Team Bonuses</span>
+                <span style="font-size:0.6875rem;font-weight:600;padding:0.125rem 0.5rem;border-radius:999px;background:hsl(64 20% 80% / 0.5);color:var(--muted-foreground);">@teamWorkers.Count employees</span>
+                <div style="margin-left:auto;display:flex;gap:0.375rem;">
+                    @foreach (var cafe in new[] { "All", "Volta", "Viru", "Harju" })
+                    {
+                        var c = cafe;
+                        var active = _bonusCafeFilter == c;
+                        <button type="button" @onclick="() => _bonusCafeFilter = c"
+                                style="padding:0.25rem 0.75rem;border-radius:999px;border:1.5px solid @(active ? "var(--primary)" : "var(--border)");background:@(active ? "var(--primary)" : "transparent");color:@(active ? "var(--primary-foreground)" : "var(--muted-foreground)");font-size:0.75rem;font-weight:600;cursor:pointer;transition:all 0.15s;">
+                            @c
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <!-- Worker cards -->
+            <div style="display:grid;gap:0.75rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));margin-bottom:2rem;">
+                @foreach (var worker in teamWorkers)
+                {
+                    var w           = worker;
+                    var wHasBonus   = HasBonus(w);
+                    var wTotal      = GetEffectiveBonus(w);
+                    var isSubmitted = _submittedWorkers.Contains(w.Id);
+
+                    <div style="background:var(--card);border:1px solid @(isSubmitted ? "hsl(123 25% 65% / 0.4)" : "var(--border)");border-radius:0.875rem;padding:1rem 1.125rem;display:flex;align-items:center;gap:0.875rem;cursor:pointer;transition:box-shadow 0.15s;@(isSubmitted ? "border-left:3px solid hsl(123 25% 45%);" : "")"
+                         @onclick="() => OpenWorkerModal(w)"
+                         onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,0.08)'"
+                         onmouseout="this.style.boxShadow='none'">
+
+                        <!-- Avatar -->
+                        <div style="width:2.5rem;height:2.5rem;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;background:@(isSubmitted ? "hsl(123 25% 55% / 0.15)" : "hsl(64 20% 80% / 0.35)");color:@(isSubmitted ? "hsl(164 19% 38%)" : "var(--foreground)");flex:none;">@w.Initials</div>
+
+                        <!-- Name + Role -->
+                        <div style="flex:1;min-width:0;">
+                            <p style="font-size:0.875rem;font-weight:600;margin:0;color:var(--foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@w.FullName</p>
+                            <p style="font-size:0.75rem;color:var(--muted-foreground);margin:0;">@w.Position · @w.HomeCafe</p>
+                        </div>
+
+                        <!-- Right: status badge + action button -->
+                        <div style="display:flex;align-items:center;gap:0.5rem;flex:none;" @onclick:stopPropagation="true">
+                            @if (isSubmitted)
+                            {
+                                <span style="display:flex;align-items:center;gap:0.3rem;font-size:0.75rem;font-weight:700;color:hsl(164 19% 35%);background:hsl(123 25% 55% / 0.14);padding:0.3rem 0.875rem;border-radius:999px;">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                    Done
+                                </span>
+                            }
+                            else
+                            {
+                                @if (wHasBonus)
+                                {
+                                    <span style="font-size:0.75rem;font-weight:600;color:hsl(196 24% 46%);background:hsl(196 24% 46% / 0.1);padding:0.3rem 0.75rem;border-radius:999px;white-space:nowrap;">
+                                        +€@wTotal.ToString("0.##")
+                                    </span>
+                                }
+                                <button type="button" @onclick="() => OpenAddBonus(w)"
+                                        style="display:flex;align-items:center;gap:0.3rem;padding:0.375rem 0.875rem;border-radius:0.5rem;border:1.5px solid var(--border);background:transparent;cursor:pointer;font-size:0.8125rem;font-weight:600;color:var(--foreground);transition:background 0.15s;white-space:nowrap;"
+                                        onmouseover="this.style.background='hsl(64 20% 80% / 0.3)'"
+                                        onmouseout="this.style.background='transparent'">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                    Add bonus
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+    </div>
+</div>
+
+<!-- ════════════════════ WORKER DETAIL MODAL ════════════════════ -->
+@if (_workerDetailModal is not null)
+{
+    var wd         = _workerDetailModal;
+    var wdHasBonus = HasBonus(wd);
+    var wdTotal    = GetEffectiveBonus(wd);
+    var wdMode     = GetBonusMode(wd.Id);
+    var wdSubmitted = _submittedWorkers.Contains(wd.Id);
+
+    <div @onclick="CloseWorkerModal"
+         style="position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:65;display:flex;align-items:center;justify-content:center;padding:1rem;">
+        <div @onclick:stopPropagation="true"
+             style="background:var(--card);border-radius:1rem;width:100%;max-width:30rem;box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);overflow:hidden;">
+
+            <!-- Header -->
+            <div style="padding:1.375rem 1.5rem 1rem;display:flex;align-items:center;gap:0.875rem;border-bottom:1px solid var(--border);">
+                <div style="width:3rem;height:3rem;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.875rem;font-weight:700;background:hsl(64 20% 80% / 0.4);color:var(--foreground);flex:none;">@wd.Initials</div>
+                <div style="flex:1;min-width:0;">
+                    <h2 style="font-size:1.0625rem;font-weight:700;margin:0;color:var(--foreground);">@wd.FullName</h2>
+                    <p style="font-size:0.8125rem;color:var(--muted-foreground);margin:0;">@wd.Position · @wd.HomeCafe</p>
+                </div>
+                <button type="button" @onclick="CloseWorkerModal"
+                        style="background:none;border:none;cursor:pointer;padding:0.25rem;color:var(--muted-foreground);display:flex;flex:none;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <!-- Stats -->
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-bottom:1px solid var(--border);">
+                <div style="padding:0.875rem;text-align:center;border-right:1px solid var(--border);">
+                    <p style="font-size:1.375rem;font-weight:700;color:hsl(196 24% 46%);margin:0;">@wd.HoursThisMonth<span style="font-size:0.75rem;font-weight:400;color:var(--muted-foreground);"> h</span></p>
+                    <p style="font-size:0.6875rem;color:var(--muted-foreground);margin:0.125rem 0 0;">This month</p>
+                </div>
+                <div style="padding:0.875rem;text-align:center;border-right:1px solid var(--border);">
+                    <p style="font-size:1.375rem;font-weight:700;color:var(--foreground);margin:0;">@wd.ShiftsThisMonth</p>
+                    <p style="font-size:0.6875rem;color:var(--muted-foreground);margin:0.125rem 0 0;">Shifts</p>
+                </div>
+                <div style="padding:0.875rem;text-align:center;">
+                    <p style="font-size:1.375rem;font-weight:700;color:var(--foreground);margin:0;">@wd.VacationTotal<span style="font-size:0.75rem;font-weight:400;color:var(--muted-foreground);"> d</span></p>
+                    <p style="font-size:0.6875rem;color:var(--muted-foreground);margin:0.125rem 0 0;">Vacation/yr</p>
+                </div>
+            </div>
+
+            <!-- Contract details -->
+            <div style="padding:1rem 1.5rem;display:grid;gap:0.5rem;border-bottom:1px solid var(--border);">
+                <div style="display:flex;justify-content:space-between;font-size:0.8125rem;">
+                    <span style="color:var(--muted-foreground);">Contract type</span>
+                    <span style="font-weight:600;">@wd.ContractType</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:0.8125rem;">
+                    <span style="color:var(--muted-foreground);">Hourly rate</span>
+                    <span style="font-weight:600;">@wd.HourlyRate</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:0.8125rem;">
+                    <span style="color:var(--muted-foreground);">Start date</span>
+                    <span style="font-weight:600;">@wd.StartDate</span>
+                </div>
+            </div>
+
+            <!-- Bonus section -->
+            <div style="padding:1rem 1.5rem 1.375rem;">
+                @if (wdSubmitted)
+                {
+                    <div style="display:flex;align-items:center;gap:0.5rem;padding:0.75rem 1rem;background:hsl(123 25% 55% / 0.08);border:1px solid hsl(123 25% 55% / 0.25);border-radius:0.75rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="hsl(164 19% 38%)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span style="font-size:0.875rem;font-weight:600;color:hsl(164 19% 35%);">Bonus confirmed</span>
+                        @if (wdHasBonus)
+                        {
+                            <span style="margin-left:auto;font-size:0.875rem;font-weight:700;color:hsl(164 19% 38%);">+€@wdTotal.ToString("0.00")@(wdMode == "hourly" ? "/h" : "")</span>
+                        }
+                    </div>
+                }
+                else if (wdHasBonus)
+                {
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;">
+                        <div>
+                            <p style="font-size:0.8125rem;font-weight:600;color:hsl(196 24% 46%);margin:0;">Current bonus: +€@wdTotal.ToString("0.00")@(wdMode == "hourly" ? "/h" : " flat")</p>
+                            @if (!string.IsNullOrWhiteSpace(wd.BonusComment))
+                            {
+                                <p style="font-size:0.75rem;color:var(--muted-foreground);margin:0.125rem 0 0;font-style:italic;">@wd.BonusComment</p>
+                            }
+                        </div>
+                    </div>
+                    <button type="button" @onclick="() => { CloseWorkerModal(); OpenAddBonus(wd); }"
+                            style="width:100%;display:flex;align-items:center;justify-content:center;gap:0.4rem;padding:0.625rem;border-radius:0.625rem;border:1.5px solid var(--border);background:transparent;cursor:pointer;font-size:0.875rem;font-weight:600;color:var(--foreground);">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        Edit bonus
+                    </button>
+                }
+                else
+                {
+                    <button type="button" @onclick="() => { CloseWorkerModal(); OpenAddBonus(wd); }"
+                            style="width:100%;display:flex;align-items:center;justify-content:center;gap:0.4rem;padding:0.625rem;border-radius:0.625rem;border:none;background:var(--primary);color:var(--primary-foreground);cursor:pointer;font-size:0.875rem;font-weight:600;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Add bonus
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ════════════════════ ADD BONUS MODAL ════════════════════ -->
+@if (_bonusTarget is not null && !_workerBonusConfirmOpen)
+{
+    var bt = _bonusTarget;
+    <div @onclick="CloseAddBonus"
+         style="position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:70;display:flex;align-items:center;justify-content:center;padding:1rem;">
+        <div @onclick:stopPropagation="true"
+             style="background:var(--card);border-radius:1rem;width:100%;max-width:26rem;box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);">
+
+            <!-- Header -->
+            <div style="padding:1.25rem 1.5rem 0;display:flex;align-items:center;justify-content:space-between;gap:1rem;">
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <div style="width:2.5rem;height:2.5rem;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;background:hsl(64 20% 80% / 0.35);color:var(--foreground);flex:none;">@bt.Initials</div>
+                    <div>
+                        <h2 style="font-size:1rem;font-weight:700;margin:0;color:var(--foreground);">@bt.FullName</h2>
+                        <p style="font-size:0.75rem;color:var(--muted-foreground);margin:0;">@bt.Position · @bt.HomeCafe</p>
+                    </div>
+                </div>
+                <button type="button" @onclick="CloseAddBonus"
+                        style="background:none;border:none;cursor:pointer;padding:0.25rem;color:var(--muted-foreground);display:flex;flex:none;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <div style="padding:1.25rem 1.5rem 1.5rem;display:grid;gap:1.125rem;">
+
+                <!-- Bonus type toggle -->
+                <div>
+                    <label style="font-size:0.75rem;font-weight:600;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:0.5rem;">Bonus type</label>
+                    <div style="display:flex;background:hsl(102 14% 93%);border-radius:0.5rem;padding:0.2rem;gap:0.2rem;">
+                        <button type="button" @onclick='() => _bonusTargetMode = "flat"'
+                                style="flex:1;padding:0.45rem 0.75rem;border-radius:0.375rem;border:none;cursor:pointer;font-size:0.8125rem;font-weight:600;transition:all 0.15s;background:@(_bonusTargetMode == "flat" ? "var(--card)" : "transparent");color:@(_bonusTargetMode == "flat" ? "var(--foreground)" : "var(--muted-foreground)");box-shadow:@(_bonusTargetMode == "flat" ? "0 1px 3px rgba(0,0,0,0.1)" : "none");">
+                            Flat amount
+                        </button>
+                        <button type="button" @onclick='() => _bonusTargetMode = "hourly"'
+                                style="flex:1;padding:0.45rem 0.75rem;border-radius:0.375rem;border:none;cursor:pointer;font-size:0.8125rem;font-weight:600;transition:all 0.15s;background:@(_bonusTargetMode == "hourly" ? "var(--card)" : "transparent");color:@(_bonusTargetMode == "hourly" ? "var(--foreground)" : "var(--muted-foreground)");box-shadow:@(_bonusTargetMode == "hourly" ? "0 1px 3px rgba(0,0,0,0.1)" : "none");">
+                            Per hour (€/h)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Amount input -->
+                <div>
+                    <label style="font-size:0.75rem;font-weight:600;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:0.5rem;">
+                        Amount (@(_bonusTargetMode == "flat" ? "€ one-time" : "€ per hour"))
+                    </label>
+                    <div style="display:flex;align-items:center;border:1.5px solid @(_bonusTargetError ? "hsl(7 53% 55%)" : "var(--border)");border-radius:0.625rem;overflow:hidden;background:var(--card);height:2.75rem;">
+                        <span style="padding:0 0.75rem;color:var(--muted-foreground);font-size:0.875rem;font-weight:600;border-right:1px solid var(--border);background:hsl(64 20% 80% / 0.2);height:100%;display:flex;align-items:center;">+€</span>
+                        <input type="text"
+                               inputmode="decimal"
+                               value="@_bonusTargetInputText"
+                               @oninput="e => { _bonusTargetInputText = e.Value?.ToString() ?? string.Empty; _bonusTargetError = false; }"
+                               style="flex:1;border:none;outline:none;padding:0 0.75rem;font-size:1rem;font-weight:600;height:100%;background:transparent;color:var(--foreground);-moz-appearance:textfield;"
+                               placeholder="0.00" />
+                        @if (_bonusTargetMode == "hourly")
+                        {
+                            <span style="padding:0 0.75rem;color:var(--muted-foreground);font-size:0.8125rem;border-left:1px solid var(--border);height:100%;display:flex;align-items:center;">/h</span>
+                        }
+                    </div>
+                    @if (_bonusTargetError)
+                    {
+                        <p style="font-size:0.75rem;color:hsl(7 53% 50%);font-weight:600;margin:0.375rem 0 0;">Please enter a valid amount greater than 0.</p>
+                    }
+                    @if (_bonusTargetMode == "hourly" && !string.IsNullOrWhiteSpace(_bonusTargetInputText))
+                    {
+                        var norm = _bonusTargetInputText.Trim().Replace(',', '.');
+                        @if (decimal.TryParse(norm, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var preview) && preview > 0)
+                        {
+                            <p style="font-size:0.75rem;color:var(--muted-foreground);margin:0.375rem 0 0;">≈ +€@((preview * bt.HoursThisMonth).ToString("0.00")) total this month (@bt.HoursThisMonth h)</p>
+                        }
+                    }
+                </div>
+
+                <!-- Optional note -->
+                <div>
+                    <label style="font-size:0.75rem;font-weight:600;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:0.5rem;">Note (optional)</label>
+                    <textarea rows="2"
+                              @bind="_bonusTargetComment"
+                              placeholder="Reason for bonus..."
+                              style="display:block;width:100%;border:1.5px solid var(--border);border-radius:0.625rem;padding:0.625rem 0.75rem;font-size:0.875rem;resize:none;outline:none;font-family:inherit;color:var(--foreground);background:var(--card);box-sizing:border-box;"></textarea>
+                </div>
+
+                <!-- Actions -->
+                <div style="display:flex;gap:0.75rem;">
+                    <button type="button" @onclick="CloseAddBonus"
+                            style="flex:1;padding:0.625rem;border-radius:0.625rem;border:1.5px solid var(--border);background:transparent;cursor:pointer;font-weight:600;font-size:0.875rem;color:var(--foreground);">
+                        Cancel
+                    </button>
+                    <button type="button" @onclick="SubmitAddBonus"
+                            style="flex:1;display:flex;align-items:center;justify-content:center;gap:0.375rem;padding:0.625rem;border:none;border-radius:0.625rem;background:var(--primary);color:var(--primary-foreground);cursor:pointer;font-weight:600;font-size:0.875rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Add bonus
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ════════════════════ PER-WORKER BONUS CONFIRM MODAL ════════════════════ -->
+@if (_workerBonusConfirmOpen && _bonusTarget is not null)
+{
+    var ct    = _bonusTarget;
+    var cMode = _bonusTargetMode;
+    var cAmt  = _workerBonusConfirmAmount;
+
+    <div style="position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:80;display:flex;align-items:center;justify-content:center;padding:1rem;">
+        <div @onclick:stopPropagation="true"
+             style="background:var(--card);border-radius:1rem;width:100%;max-width:22rem;box-shadow:0 25px 50px -12px rgba(0,0,0,0.3);padding:1.75rem 1.5rem;text-align:center;">
+
+            <!-- Icon -->
+            <div style="width:3rem;height:3rem;border-radius:50%;background:hsl(196 24% 46% / 0.12);border:2px solid hsl(196 24% 46% / 0.3);display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="hsl(196 24% 46%)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+
+            <h2 style="font-size:1.0625rem;font-weight:700;margin:0 0 0.625rem;color:var(--foreground);">Confirm bonus</h2>
+            <p style="font-size:0.9rem;color:var(--muted-foreground);margin:0 0 0.375rem;line-height:1.5;">
+                Are you sure you want to add
+                <strong style="color:var(--foreground);">€@cAmt.ToString("0.00")@(cMode == "hourly" ? "/h" : "")</strong>
+                @(cMode == "hourly" ? "per-hour " : "flat ")bonus to
+                <strong style="color:var(--foreground);">@ct.FullName</strong>?
+            </p>
+            @if (cMode == "hourly")
+            {
+                <p style="font-size:0.8125rem;color:var(--muted-foreground);margin:0 0 1.5rem;">Total this month: <strong style="color:hsl(164 19% 38%);">+€@((cAmt * ct.HoursThisMonth).ToString("0.00"))</strong> (@ct.HoursThisMonth h)</p>
+            }
+            else
+            {
+                <p style="font-size:0.8125rem;margin:0 0 1.5rem;">&nbsp;</p>
+            }
+
+            <div style="display:flex;gap:0.75rem;">
+                <button type="button" @onclick="CancelWorkerBonusConfirm"
+                        style="flex:1;padding:0.625rem;border-radius:0.625rem;border:1.5px solid var(--border);background:transparent;cursor:pointer;font-weight:600;font-size:0.875rem;color:var(--foreground);">
+                    Cancel
+                </button>
+                <button type="button" @onclick="ConfirmWorkerBonus"
+                        style="flex:1;display:flex;align-items:center;justify-content:center;gap:0.375rem;padding:0.625rem;border:none;border-radius:0.625rem;background:var(--primary);color:var(--primary-foreground);cursor:pointer;font-weight:700;font-size:0.875rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ════════════════════ TOAST ════════════════════ -->
+@if (_toastVisible)
+{
+    <div style="position:fixed;bottom:1.5rem;right:1.5rem;z-index:100;background:hsl(164 19% 28%);color:white;padding:0.75rem 1.25rem;border-radius:0.75rem;font-size:0.875rem;font-weight:600;display:flex;align-items:center;gap:0.625rem;box-shadow:0 8px 24px rgba(0,0,0,0.2);animation:fadeInUp 0.2s ease;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        @_toastText
+    </div>
+}
+
+<!-- ════════════════════ BONUS CONFIRM MODAL ════════════════════ -->
+@if (_bonusConfirmOpen)
+{
+    var confirmWorkers = _workers.Where(w => HasBonus(w)).ToList();
+    var selfWorker     = confirmWorkers.FirstOrDefault(w => w.Id == CurrentAdminWorkerId);
+    var isSelfIncluded = selfWorker is not null;
+    var onlySelf       = confirmWorkers.Count == 1 && isSelfIncluded;
+
+    <div @onclick="CloseBonusConfirmModal"
+         style="position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:60;display:flex;align-items:center;justify-content:center;padding:1rem;">
+        <div @onclick:stopPropagation="true"
+             style="background:var(--card);border-radius:1rem;width:100%;max-width:32rem;box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);overflow:hidden;">
+
+            <!-- Header -->
+            <div style="padding:1.25rem 1.5rem 0;display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;">
+                <div>
+                    <h2 style="font-size:1.125rem;font-weight:700;margin:0 0 0.25rem;color:var(--foreground);">
+                        @if (onlySelf)
+                        {
+                            <span>Confirm your bonus</span>
+                        }
+                        else if (confirmWorkers.Count == 1)
+                        {
+                            <span>Confirm bonus for @confirmWorkers[0].FullName</span>
+                        }
+                        else
+                        {
+                            <span>Confirm @confirmWorkers.Count bonuses</span>
+                        }
+                    </h2>
+                    <p style="font-size:0.8125rem;color:var(--muted-foreground);margin:0;">Please review before saving.</p>
+                </div>
+                <button type="button" @onclick="CloseBonusConfirmModal"
+                        style="background:none;border:none;cursor:pointer;padding:0.25rem;color:var(--muted-foreground);flex:none;display:flex;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <!-- Worker list -->
+            <div style="padding:1rem 1.5rem;display:grid;gap:0.5rem;">
+                @foreach (var cw in confirmWorkers)
+                {
+                    var isSelf      = cw.Id == CurrentAdminWorkerId;
+                    var cwMode      = GetBonusMode(cw.Id);
+                    var cwTotal     = GetEffectiveBonus(cw);
+                    var rowBg       = isSelf ? "hsl(38 62% 52% / 0.07)" : "hsl(102 14% 97%)";
+                    var rowBorder   = isSelf ? "hsl(38 62% 52% / 0.35)" : "var(--border)";
+                    <div style="display:flex;align-items:center;gap:0.75rem;padding:0.625rem 0.875rem;background:@rowBg;border:1px solid @rowBorder;border-radius:0.625rem;">
+                        <!-- Avatar -->
+                        <div style="width:2rem;height:2rem;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.625rem;font-weight:700;background:@(isSelf ? "hsl(38 62% 52% / 0.2)" : "hsl(64 20% 80% / 0.4)");color:@(isSelf ? "hsl(38 55% 30%)" : "var(--foreground)");flex:none;">
+                            @cw.Initials
+                        </div>
+                        <!-- Name -->
+                        <div style="flex:1;min-width:0;">
+                            <p style="font-size:0.8125rem;font-weight:600;margin:0;color:var(--foreground);">
+                                @(isSelf ? $"You ({cw.FullName})" : cw.FullName)
+                            </p>
+                            <p style="font-size:0.6875rem;color:var(--muted-foreground);margin:0;">@cw.Position</p>
+                        </div>
+                        <!-- Bonus breakdown -->
+                        <div style="text-align:right;flex:none;">
+                            <p style="font-size:0.8125rem;font-weight:700;margin:0;color:hsl(164 19% 38%);">+€@cwTotal.ToString("0.00")</p>
+                            @if (cwMode == "flat")
+                            {
+                                <p style="font-size:0.625rem;color:var(--muted-foreground);margin:0;">flat monthly</p>
+                            }
+                            else
+                            {
+                                <p style="font-size:0.625rem;color:var(--muted-foreground);margin:0;">@cw.BonusPerHour.ToString("0.00")€/h × @cw.HoursThisMonth h</p>
+                            }
+                        </div>
+                        @if (isSelf)
+                        {
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="hsl(38 55% 40%)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- Self-bonus warning -->
+            @if (isSelfIncluded)
+            {
+                <div style="margin:0 1.5rem;padding:0.875rem 1rem;background:hsl(38 62% 52% / 0.08);border:1px solid hsl(38 62% 52% / 0.3);border-radius:0.625rem;display:flex;gap:0.625rem;align-items:flex-start;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="hsl(38 55% 35%)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:0.1rem;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+                    <div>
+                        <p style="font-size:0.8125rem;font-weight:600;margin:0 0 0.125rem;color:hsl(38 55% 28%);">Superadmin approval required</p>
+                        <p style="font-size:0.75rem;color:hsl(38 55% 38%);margin:0;">
+                            @if (onlySelf)
+                            {
+                                <span>Your self-assigned bonus will not take effect until a higher manager (superadmin) approves it.</span>
+                            }
+                            else
+                            {
+                                <span>Your self-assigned bonus will require confirmation by a higher manager (superadmin) before it takes effect. Other bonuses will be saved normally.</span>
+                            }
+                        </p>
+                    </div>
+                </div>
+            }
+
+            <!-- Total -->
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:0.875rem 1.5rem 0;font-size:0.875rem;">
+                <span style="color:var(--muted-foreground);">Total bonus cost</span>
+                <span style="font-weight:700;color:var(--foreground);">€@confirmWorkers.Sum(w => GetEffectiveBonus(w)).ToString("0.00")</span>
+            </div>
+
+            <!-- Actions -->
+            <div style="display:flex;justify-content:flex-end;gap:0.75rem;padding:1rem 1.5rem 1.25rem;">
+                <button type="button" @onclick="CloseBonusConfirmModal"
+                        style="padding:0.5rem 1.25rem;border-radius:0.625rem;border:1.5px solid var(--border);background:transparent;cursor:pointer;font-weight:500;font-size:0.875rem;color:var(--foreground);">
+                    Cancel
+                </button>
+                <button type="button" @onclick="ConfirmBonuses"
+                        style="display:flex;align-items:center;gap:0.375rem;padding:0.5rem 1.375rem;border:none;border-radius:0.625rem;background:var(--primary);color:var(--primary-foreground);font-size:0.875rem;font-weight:600;cursor:pointer;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    @(isSelfIncluded ? "Confirm & send for approval" : "Confirm bonuses")
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ════════════════════ SELF-BONUS PENDING POPUP ════════════════════ -->
+@if (_selfBonusPopupOpen)
+{
+    <div @onclick="CloseSelfBonusPopup"
+         style="position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:70;display:flex;align-items:center;justify-content:center;padding:1rem;">
+        <div @onclick:stopPropagation="true"
+             style="background:var(--card);border-radius:1rem;width:100%;max-width:24rem;box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);overflow:hidden;">
+            <div style="padding:1.75rem 1.5rem;display:flex;flex-direction:column;align-items:center;gap:1rem;text-align:center;">
+                <div style="width:3.5rem;height:3.5rem;border-radius:50%;background:hsl(38 62% 52% / 0.15);display:flex;align-items:center;justify-content:center;border:2px solid hsl(38 62% 52% / 0.4);">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="hsl(38 55% 35%)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+                </div>
+                <div>
+                    <h2 style="font-size:1.0625rem;font-weight:700;margin:0 0 0.5rem;color:var(--foreground);">Needs to be confirmed by the superadmin</h2>
+                    <p style="font-size:0.8125rem;color:var(--muted-foreground);margin:0;line-height:1.5;">Your self-assigned bonus has been submitted and is now pending superadmin approval. It will not take effect until confirmed.</p>
+                </div>
+                <button type="button" @onclick="CloseSelfBonusPopup"
+                        style="margin-top:0.25rem;padding:0.5625rem 2rem;border:none;border-radius:0.75rem;background:hsl(38 62% 48%);color:white;font-size:0.875rem;font-weight:600;cursor:pointer;">
+                    Got it
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ════════════════════ SETTINGS MODAL (admin only) ════════════════════ -->
+@if (_settingsOpen && RoleService.IsAdmin)
+{
+    <div @onclick="() => _settingsOpen = false"
+         style="position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:60;display:flex;align-items:center;justify-content:center;padding:1rem;">
+        <div @onclick:stopPropagation="true"
+             style="background:var(--card);border-radius:1rem;width:100%;max-width:42rem;max-height:90vh;overflow-y:auto;box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);">
+
+            <!-- Modal header -->
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:1.5rem 1.5rem 0;">
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <div style="background:hsl(164 19% 40% / 0.15);padding:0.5rem;border-radius:0.625rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 style="margin:0;font-size:1.125rem;font-weight:700;">Salary Settings</h2>
+                        <p style="margin:0;font-size:0.8125rem;color:var(--muted-foreground);">Configure company-wide salary rules</p>
+                    </div>
+                </div>
+                <button type="button" @onclick="() => _settingsOpen = false"
+                        style="background:none;border:none;cursor:pointer;color:var(--muted-foreground);padding:0.25rem;border-radius:0.5rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <div style="padding:1.5rem;display:grid;gap:1.5rem;">
+
+                <!-- Tax & General -->
+                <div>
+                    <h3 style="font-size:0.75rem;font-weight:700;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.875rem;">Tax &amp; General</h3>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.875rem;">
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="font-size:0.8125rem;font-weight:600;">Income tax rate (%)</label>
+                            <input type="text" inputmode="numeric"
+                                   value="@_rawSettings["TaxRate"]"
+                                   @oninput="@(e => OnSettingInput("TaxRate", e.Value?.ToString() ?? string.Empty))"
+                                   style="height:2.5rem;border:1px solid @(_settingsErrors.ContainsKey("TaxRate") ? "hsl(7 53% 55%)" : "var(--border)");border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;background:var(--card);color:var(--foreground);outline:none;font-family:inherit;" />
+                            @if (_settingsErrors.TryGetValue("TaxRate", out var eTax))
+                            { <p style="font-size:0.7rem;color:hsl(7 53% 50%);font-weight:600;margin:0;">@eTax</p> }
+                            else
+                            { <p style="font-size:0.7rem;color:var(--muted-foreground);margin:0;">20% standard rate (TuMS §4); social tax 33% on employer</p> }
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="font-size:0.8125rem;font-weight:600;">Vacation days per year</label>
+                            <input type="text" inputmode="numeric"
+                                   value="@_rawSettings["VacationDaysPerYear"]"
+                                   @oninput="@(e => OnSettingInput("VacationDaysPerYear", e.Value?.ToString() ?? string.Empty))"
+                                   style="height:2.5rem;border:1px solid @(_settingsErrors.ContainsKey("VacationDaysPerYear") ? "hsl(7 53% 55%)" : "var(--border)");border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;background:var(--card);color:var(--foreground);outline:none;font-family:inherit;" />
+                            @if (_settingsErrors.TryGetValue("VacationDaysPerYear", out var eVac))
+                            { <p style="font-size:0.7rem;color:hsl(7 53% 50%);font-weight:600;margin:0;">@eVac</p> }
+                            else
+                            { <p style="font-size:0.7rem;color:var(--muted-foreground);margin:0;">Min 28 calendar days (TLS §55 lg 1)</p> }
+                        </div>
+                    </div>
+                </div>
+
+                <div style="height:1px;background:var(--border);"></div>
+
+                <!-- Base Salary -->
+                <div>
+                    <h3 style="font-size:0.75rem;font-weight:700;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.875rem;">Base Salary</h3>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.875rem;">
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="font-size:0.8125rem;font-weight:600;">Minimum hourly rate (€)</label>
+                            <input type="text" inputmode="decimal"
+                                   value="@_rawSettings["MinHourlyRate"]"
+                                   @oninput="@(e => OnSettingInput("MinHourlyRate", e.Value?.ToString() ?? string.Empty))"
+                                   style="height:2.5rem;border:1px solid @(_settingsErrors.ContainsKey("MinHourlyRate") ? "hsl(7 53% 55%)" : "var(--border)");border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;background:var(--card);color:var(--foreground);outline:none;font-family:inherit;" />
+                            @if (_settingsErrors.TryGetValue("MinHourlyRate", out var eMinRate))
+                            { <p style="font-size:0.7rem;color:hsl(7 53% 50%);font-weight:600;margin:0;">@eMinRate</p> }
+                            else
+                            { <p style="font-size:0.7rem;color:var(--muted-foreground);margin:0;">Legal minimum €8.04/h in 2025 (TLS §29 lg 5)</p> }
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="font-size:0.8125rem;font-weight:600;">Standard monthly hours</label>
+                            <input type="text" inputmode="numeric"
+                                   value="@_rawSettings["StandardMonthlyHours"]"
+                                   @oninput="@(e => OnSettingInput("StandardMonthlyHours", e.Value?.ToString() ?? string.Empty))"
+                                   style="height:2.5rem;border:1px solid @(_settingsErrors.ContainsKey("StandardMonthlyHours") ? "hsl(7 53% 55%)" : "var(--border)");border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;background:var(--card);color:var(--foreground);outline:none;font-family:inherit;" />
+                            @if (_settingsErrors.TryGetValue("StandardMonthlyHours", out var eStdH))
+                            { <p style="font-size:0.7rem;color:hsl(7 53% 50%);font-weight:600;margin:0;">@eStdH</p> }
+                            else
+                            { <p style="font-size:0.7rem;color:var(--muted-foreground);margin:0;">Max 8h/day, 40h/week (TLS §43 lg 1)</p> }
+                        </div>
+                    </div>
+                </div>
+
+                <div style="height:1px;background:var(--border);"></div>
+
+                <!-- Overtime Rules -->
+                <div>
+                    <h3 style="font-size:0.75rem;font-weight:700;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.875rem;">Overtime Rules</h3>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.875rem;">
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="font-size:0.8125rem;font-weight:600;">Overtime multiplier</label>
+                            <input type="text" inputmode="decimal"
+                                   value="@_rawSettings["OvertimeMultiplier"]"
+                                   @oninput="@(e => OnSettingInput("OvertimeMultiplier", e.Value?.ToString() ?? string.Empty))"
+                                   style="height:2.5rem;border:1px solid @(_settingsErrors.ContainsKey("OvertimeMultiplier") ? "hsl(7 53% 55%)" : "var(--border)");border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;background:var(--card);color:var(--foreground);outline:none;font-family:inherit;" />
+                            @if (_settingsErrors.TryGetValue("OvertimeMultiplier", out var eOtMult))
+                            { <p style="font-size:0.7rem;color:hsl(7 53% 50%);font-weight:600;margin:0;">@eOtMult</p> }
+                            else
+                            { <p style="font-size:0.7rem;color:var(--muted-foreground);margin:0;">Min 1.5× required (TLS §44 lg 2)</p> }
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="font-size:0.8125rem;font-weight:600;">Max overtime hours/month</label>
+                            <input type="text" inputmode="numeric"
+                                   value="@_rawSettings["MaxOvertimeHours"]"
+                                   @oninput="@(e => OnSettingInput("MaxOvertimeHours", e.Value?.ToString() ?? string.Empty))"
+                                   style="height:2.5rem;border:1px solid @(_settingsErrors.ContainsKey("MaxOvertimeHours") ? "hsl(7 53% 55%)" : "var(--border)");border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;background:var(--card);color:var(--foreground);outline:none;font-family:inherit;" />
+                            @if (_settingsErrors.TryGetValue("MaxOvertimeHours", out var eMaxOt))
+                            { <p style="font-size:0.7rem;color:hsl(7 53% 50%);font-weight:600;margin:0;">@eMaxOt</p> }
+                            else
+                            { <p style="font-size:0.7rem;color:var(--muted-foreground);margin:0;">Max 200h/year by agreement (TLS §44 lg 5)</p> }
+                        </div>
+                    </div>
+                </div>
+
+                <div style="height:1px;background:var(--border);"></div>
+
+                <!-- Shift Rate Multipliers -->
+                <div>
+                    <h3 style="font-size:0.75rem;font-weight:700;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.875rem;">Shift Rate Multipliers</h3>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.875rem;">
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="font-size:0.8125rem;font-weight:600;">Night shift (×)</label>
+                            <input type="text" inputmode="decimal"
+                                   value="@_rawSettings["NightShiftMultiplier"]"
+                                   @oninput="@(e => OnSettingInput("NightShiftMultiplier", e.Value?.ToString() ?? string.Empty))"
+                                   style="height:2.5rem;border:1px solid @(_settingsErrors.ContainsKey("NightShiftMultiplier") ? "hsl(7 53% 55%)" : "var(--border)");border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;background:var(--card);color:var(--foreground);outline:none;font-family:inherit;" />
+                            @if (_settingsErrors.TryGetValue("NightShiftMultiplier", out var eNight))
+                            { <p style="font-size:0.7rem;color:hsl(7 53% 50%);font-weight:600;margin:0;">@eNight</p> }
+                            else
+                            { <p style="font-size:0.7rem;color:var(--muted-foreground);margin:0;">Min 1.25× (TLS §45, 22:00–06:00)</p> }
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="font-size:0.8125rem;font-weight:600;">Public holiday (×)</label>
+                            <input type="text" inputmode="decimal"
+                                   value="@_rawSettings["HolidayMultiplier"]"
+                                   @oninput="@(e => OnSettingInput("HolidayMultiplier", e.Value?.ToString() ?? string.Empty))"
+                                   style="height:2.5rem;border:1px solid @(_settingsErrors.ContainsKey("HolidayMultiplier") ? "hsl(7 53% 55%)" : "var(--border)");border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;background:var(--card);color:var(--foreground);outline:none;font-family:inherit;" />
+                            @if (_settingsErrors.TryGetValue("HolidayMultiplier", out var eHol))
+                            { <p style="font-size:0.7rem;color:hsl(7 53% 50%);font-weight:600;margin:0;">@eHol</p> }
+                            else
+                            { <p style="font-size:0.7rem;color:var(--muted-foreground);margin:0;">Min 2.0× required (TLS §44 lg 6)</p> }
+                        </div>
+                    </div>
+                </div>
+
+                <div style="height:1px;background:var(--border);"></div>
+
+                <!-- Sick Leave -->
+                <div>
+                    <h3 style="font-size:0.75rem;font-weight:700;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.875rem;">Sick Leave (TLS §121)</h3>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.875rem;">
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="font-size:0.8125rem;font-weight:600;">Employer pay, days 4–8 (%)</label>
+                            <input type="text" inputmode="numeric"
+                                   value="@_rawSettings["SickLeaveEmployerPct"]"
+                                   @oninput="@(e => OnSettingInput("SickLeaveEmployerPct", e.Value?.ToString() ?? string.Empty))"
+                                   style="height:2.5rem;border:1px solid @(_settingsErrors.ContainsKey("SickLeaveEmployerPct") ? "hsl(7 53% 55%)" : "var(--border)");border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;background:var(--card);color:var(--foreground);outline:none;font-family:inherit;" />
+                            @if (_settingsErrors.TryGetValue("SickLeaveEmployerPct", out var eSickPct))
+                            { <p style="font-size:0.7rem;color:hsl(7 53% 50%);font-weight:600;margin:0;">@eSickPct</p> }
+                            else
+                            { <p style="font-size:0.7rem;color:var(--muted-foreground);margin:0;">Min 70%; days 1–3 unpaid; days 9+ Haigekassa</p> }
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="font-size:0.8125rem;font-weight:600;">Sick leave coverage (×)</label>
+                            <input type="text" inputmode="decimal"
+                                   value="@_rawSettings["SickLeaveCoverageMultiplier"]"
+                                   @oninput="@(e => OnSettingInput("SickLeaveCoverageMultiplier", e.Value?.ToString() ?? string.Empty))"
+                                   style="height:2.5rem;border:1px solid @(_settingsErrors.ContainsKey("SickLeaveCoverageMultiplier") ? "hsl(7 53% 55%)" : "var(--border)");border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;background:var(--card);color:var(--foreground);outline:none;font-family:inherit;" />
+                            @if (_settingsErrors.TryGetValue("SickLeaveCoverageMultiplier", out var eSickCov))
+                            { <p style="font-size:0.7rem;color:hsl(7 53% 50%);font-weight:600;margin:0;">@eSickCov</p> }
+                            else
+                            { <p style="font-size:0.7rem;color:var(--muted-foreground);margin:0;">Employer top-up multiplier (min 1.25×)</p> }
+                        </div>
+                    </div>
+                </div>
+
+                <div style="height:1px;background:var(--border);"></div>
+
+                <!-- Bonuses -->
+                <div>
+                    <h3 style="font-size:0.75rem;font-weight:700;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.875rem;">Bonuses</h3>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.875rem;">
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="font-size:0.8125rem;font-weight:600;">Max bonus per hour (€)</label>
+                            <input type="text" inputmode="decimal"
+                                   value="@_rawSettings["MaxBonusPerHour"]"
+                                   @oninput="@(e => OnSettingInput("MaxBonusPerHour", e.Value?.ToString() ?? string.Empty))"
+                                   style="height:2.5rem;border:1px solid @(_settingsErrors.ContainsKey("MaxBonusPerHour") ? "hsl(7 53% 55%)" : "var(--border)");border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;background:var(--card);color:var(--foreground);outline:none;font-family:inherit;" />
+                            @if (_settingsErrors.TryGetValue("MaxBonusPerHour", out var eBonus))
+                            { <p style="font-size:0.7rem;color:hsl(7 53% 50%);font-weight:600;margin:0;">@eBonus</p> }
+                            else
+                            { <p style="font-size:0.7rem;color:var(--muted-foreground);margin:0;">Company-defined cap on hourly bonus per worker</p> }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div style="display:flex;justify-content:flex-end;gap:0.75rem;padding-top:0.5rem;border-top:1px solid var(--border);">
+                    @if (_settingsErrors.Count > 0)
+                    {
+                        <span style="font-size:0.8125rem;color:hsl(7 53% 50%);font-weight:600;margin-right:auto;display:flex;align-items:center;gap:0.375rem;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            Fix @_settingsErrors.Count error@(_settingsErrors.Count == 1 ? "" : "s") before saving
+                        </span>
+                    }
+                    <button type="button" @onclick="() => _settingsOpen = false"
+                            style="padding:0.5rem 1.5rem;border-radius:0.75rem;border:1.5px solid var(--border);background:transparent;cursor:pointer;font-weight:500;font-size:0.875rem;color:var(--foreground);">Cancel</button>
+                    <button type="button" @onclick="SaveSettings" disabled="@(_settingsErrors.Count > 0)"
+                            style="padding:0.5rem 1.5rem;border-radius:0.75rem;border:none;background:@(_settingsErrors.Count > 0 ? "var(--muted)" : "var(--primary)");color:@(_settingsErrors.Count > 0 ? "var(--muted-foreground)" : "var(--primary-foreground)");cursor:@(_settingsErrors.Count > 0 ? "not-allowed" : "pointer");font-weight:600;font-size:0.875rem;display:flex;align-items:center;gap:0.375rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        Save Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ════════════════════ CONTRACT PDF MODAL ════════════════════ -->
+@if (_contractPdfWorkerId is not null)
+{
+    var pdfWorker = _workers.FirstOrDefault(w => w.Id == _contractPdfWorkerId);
+    <div @onclick="() => _contractPdfWorkerId = null"
+         style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:70;display:flex;align-items:center;justify-content:center;padding:1rem;">
+        <div @onclick:stopPropagation="true"
+             style="background:var(--card);border-radius:1rem;width:100%;max-width:34rem;max-height:88vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 25px 50px -12px rgba(0,0,0,0.3);">
+
+            <!-- Modal header -->
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);">
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <div style="background:hsl(7 53% 31% / 0.1);padding:0.5rem;border-radius:0.625rem;flex:none;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="hsl(7 53% 31%)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                            <line x1="16" y1="13" x2="8" y2="13"/>
+                            <line x1="16" y1="17" x2="8" y2="17"/>
+                            <line x1="10" y1="9" x2="8" y2="9"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <p style="font-weight:700;margin:0;font-size:0.9375rem;">Employment Contract</p>
+                        <p style="color:var(--muted-foreground);font-size:0.8rem;margin:0;">@pdfWorker?.FullName · Started @pdfWorker?.StartDate</p>
+                    </div>
+                </div>
+                <button type="button" @onclick="() => _contractPdfWorkerId = null"
+                        style="background:none;border:none;cursor:pointer;color:var(--muted-foreground);padding:0.25rem;border-radius:0.5rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <!-- PDF viewer placeholder -->
+            <div style="flex:1;margin:1.25rem;border-radius:0.625rem;background:hsl(0 0% 96%);border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;min-height:18rem;padding:2rem;">
+                <div style="background:white;border-radius:0.5rem;padding:1.5rem;box-shadow:0 2px 8px rgba(0,0,0,0.08);display:flex;flex-direction:column;align-items:center;gap:0.75rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="hsl(7 53% 31%)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                        <line x1="10" y1="9" x2="8" y2="9"/>
+                    </svg>
+                    <p style="font-weight:600;margin:0;font-size:0.9rem;color:var(--foreground);">@(pdfWorker?.FullName)_contract.pdf</p>
+                </div>
+                <p style="font-size:0.8125rem;color:var(--muted-foreground);margin:0;text-align:center;">PDF preview requires a document management integration.<br/>Use the download button to access the file.</p>
+            </div>
+
+            <!-- Footer -->
+            <div style="padding:1rem 1.5rem;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:0.75rem;">
+                <button type="button" @onclick="() => _contractPdfWorkerId = null"
+                        style="padding:0.5rem 1.25rem;border-radius:0.75rem;border:1.5px solid var(--border);background:transparent;cursor:pointer;font-weight:500;font-size:0.875rem;color:var(--foreground);">
+                    Close
+                </button>
+                <button type="button"
+                        style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 1.25rem;border-radius:0.75rem;border:none;background:hsl(7 53% 31%);color:white;cursor:pointer;font-weight:600;font-size:0.875rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Download PDF
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    // ── Page state ──────────────────────────────────────────────
+    private SalaryBreakdown? _salary;
+    private SalaryBreakdown? _salaryTemplate;
+    private string _activeTab = "salary";
+    private string _selectedSalaryMonthKey = "";
+    private readonly List<SalaryMonthOption> _salaryMonthOptions = [];
+    private bool _settingsOpen = false;
+    private bool    _bonusesSaved    = false;
+    private string? _expandedInsight = null;
+
+    // ── Worker bonus (shown only in worker view) ────────────────────
+    private decimal _workerBonus = 1.50m;
+    private string _workerBonusComment = "Great performance this month! Keep up the excellent work with customers.";
+    private bool _bonusCommentOpen = false;
+
+    // ── Bonus tab state ──────────────────────────────────────────
+    private const int CurrentAdminWorkerId = 1; // Viktooria Kask = logged-in admin
+
+    private readonly HashSet<int> _expandedWorkers   = [];
+    private readonly HashSet<int> _submittedWorkers  = [];
+    private readonly HashSet<int> _selfBonusPending  = [];
+    private readonly HashSet<int> _bonusInputError   = [];
+    private readonly Dictionary<int, string> _bonusInputText = [];
+    private readonly Dictionary<int, string> _bonusMode      = [];
+    private bool   _bonusConfirmOpen   = false;
+    private bool   _selfBonusPopupOpen = false;
+    private string _bonusCafeFilter    = "All";
+    private int? _contractPdfWorkerId = null;
+
+    // ── Worker detail + per-worker bonus flow ────────────────────
+    private WorkerBonusRow? _workerDetailModal       = null;
+    private WorkerBonusRow? _bonusTarget              = null;
+    private string          _bonusTargetMode          = "flat";
+    private string          _bonusTargetInputText     = "";
+    private string          _bonusTargetComment       = "";
+    private bool            _bonusTargetError         = false;
+    private bool            _workerBonusConfirmOpen   = false;
+    private decimal         _workerBonusConfirmAmount = 0;
+    private bool            _toastVisible             = false;
+    private string          _toastText                = "";
+
+    private string GetBonusMode(int id) =>
+        _bonusMode.TryGetValue(id, out var m) ? m : "hourly";
+
+    private void SetBonusMode(int id, string mode)
+    {
+        _bonusMode[id] = mode;
+        _bonusInputText.Remove(id);
+        _bonusInputError.Remove(id);
+    }
+
+    private decimal GetEffectiveBonus(WorkerBonusRow w) =>
+        GetBonusMode(w.Id) == "flat" ? w.BonusFlat : w.BonusPerHour * w.HoursThisMonth;
+
+    private bool HasBonus(WorkerBonusRow w) =>
+        GetBonusMode(w.Id) == "flat" ? w.BonusFlat > 0 : w.BonusPerHour > 0;
+
+    private void ToggleWorkerExpand(int id)
+    {
+        if (!_expandedWorkers.Remove(id))
+            _expandedWorkers.Add(id);
+    }
+
+    private void OpenContractPdf(int id) => _contractPdfWorkerId = id;
+
+    // ── Worker detail modal ──────────────────────────────────────
+    private void OpenWorkerModal(WorkerBonusRow w) => _workerDetailModal = w;
+    private void CloseWorkerModal()                 => _workerDetailModal = null;
+
+    // ── Per-worker add bonus flow ────────────────────────────────
+    private void OpenAddBonus(WorkerBonusRow w)
+    {
+        _bonusTarget          = w;
+        _bonusTargetMode      = GetBonusMode(w.Id);
+        _bonusTargetInputText = GetBonusInputText(w.Id);
+        _bonusTargetComment   = w.BonusComment;
+        _bonusTargetError     = false;
+    }
+
+    private void CloseAddBonus()
+    {
+        _bonusTarget          = null;
+        _bonusTargetInputText = "";
+        _bonusTargetComment   = "";
+        _bonusTargetError     = false;
+    }
+
+    private void SubmitAddBonus()
+    {
+        if (_bonusTarget is null) return;
+        var normalized = _bonusTargetInputText.Trim().Replace(',', '.');
+        if (!decimal.TryParse(normalized, System.Globalization.NumberStyles.Any,
+                System.Globalization.CultureInfo.InvariantCulture, out var amount) || amount <= 0)
+        {
+            _bonusTargetError = true;
+            return;
+        }
+        _workerBonusConfirmAmount = amount;
+        _workerBonusConfirmOpen   = true;
+    }
+
+    private void CancelWorkerBonusConfirm() => _workerBonusConfirmOpen = false;
+
+    private async Task ConfirmWorkerBonus()
+    {
+        if (_bonusTarget is null) return;
+        var id = _bonusTarget.Id;
+
+        _bonusMode[id]      = _bonusTargetMode;
+        _bonusInputText[id] = _bonusTargetInputText.Trim().Replace(',', '.');
+        if (_bonusTargetMode == "flat") SetBonusFlat(id, _workerBonusConfirmAmount);
+        else                            SetBonus(id,     _workerBonusConfirmAmount);
+        SetBonusComment(id, _bonusTargetComment);
+
+        if (id != CurrentAdminWorkerId)
+        {
+            _submittedWorkers.Add(id);
+        }
+        else
+        {
+            _selfBonusPending.Add(id);
+            _selfBonusPopupOpen = true;
+        }
+
+        var modeLabel = _bonusTargetMode == "hourly" ? "/h" : "";
+        _toastText = $"Bonus added! {_bonusTarget.FullName} · +€{_workerBonusConfirmAmount:0.00}{modeLabel}";
+
+        _workerBonusConfirmOpen = false;
+        CloseAddBonus();
+        _workerDetailModal = null;
+
+        _toastVisible = true;
+        StateHasChanged();
+        await Task.Delay(3000);
+        _toastVisible = false;
+    }
+
+    // ── Settings ────────────────────────────────────────────────
+    private SalarySettingsModel _settings = new();
+    private Dictionary<string, string> _rawSettings  = [];
+    private Dictionary<string, string> _settingsErrors = [];
+
+    private void OpenSettings()
+    {
+        _rawSettings = new Dictionary<string, string>
+        {
+            ["TaxRate"]                    = _settings.TaxRate.ToString(),
+            ["VacationDaysPerYear"]        = _settings.VacationDaysPerYear.ToString(),
+            ["MinHourlyRate"]              = _settings.MinHourlyRate.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+            ["StandardMonthlyHours"]       = _settings.StandardMonthlyHours.ToString(),
+            ["OvertimeMultiplier"]         = _settings.OvertimeMultiplier.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture),
+            ["MaxOvertimeHours"]           = _settings.MaxOvertimeHours.ToString(),
+            ["NightShiftMultiplier"]       = _settings.NightShiftMultiplier.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+            ["SickLeaveCoverageMultiplier"]= _settings.SickLeaveCoverageMultiplier.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+            ["HolidayMultiplier"]          = _settings.HolidayMultiplier.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+            ["SickLeaveEmployerPct"]       = _settings.SickLeaveEmployerPct.ToString(),
+            ["MaxBonusPerHour"]            = _settings.MaxBonusPerHour.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+        };
+        _settingsErrors.Clear();
+        _settingsOpen = true;
+    }
+
+    private void OnSettingInput(string key, string raw)
+    {
+        _rawSettings[key] = raw;
+        ValidateSetting(key);
+    }
+
+    private static decimal ParseDec(string raw)
+    {
+        var norm = raw.Trim().Replace(',', '.');
+        return decimal.TryParse(norm, System.Globalization.NumberStyles.Any,
+            System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : -1;
+    }
+
+    private void ValidateSetting(string key)
+    {
+        _settingsErrors.Remove(key);
+        var raw = _rawSettings.TryGetValue(key, out var r) ? r.Trim() : string.Empty;
+
+        string? err = key switch
+        {
+            "TaxRate" =>
+                int.TryParse(raw, out var v) && v >= 0 && v <= 60 ? null
+                : "Enter a whole number between 0 and 60.",
+
+            "VacationDaysPerYear" =>
+                int.TryParse(raw, out var v) && v >= 28 ? null
+                : "Minimum 28 days (TLS §55 lg 1).",
+
+            "MinHourlyRate" =>
+                ParseDec(raw) >= 8.04m ? null
+                : "Minimum €8.04/h in 2025 (TLS §29 lg 5).",
+
+            "StandardMonthlyHours" =>
+                int.TryParse(raw, out var v) && v >= 80 && v <= 200 ? null
+                : "Enter 80–200 hours (TLS §43 lg 1).",
+
+            "OvertimeMultiplier" =>
+                ParseDec(raw) >= 1.5m ? null
+                : "Minimum 1.5× required (TLS §44 lg 2).",
+
+            "MaxOvertimeHours" =>
+                int.TryParse(raw, out var v) && v >= 0 && v <= 80 ? null
+                : "Enter 0–80 hours/month.",
+
+            "NightShiftMultiplier" =>
+                ParseDec(raw) >= 1.25m ? null
+                : "Minimum 1.25× required (TLS §45).",
+
+            "SickLeaveCoverageMultiplier" =>
+                ParseDec(raw) >= 1.25m ? null
+                : "Minimum 1.25× employer top-up.",
+
+            "HolidayMultiplier" =>
+                ParseDec(raw) >= 2.0m ? null
+                : "Minimum 2.0× required (TLS §44 lg 6).",
+
+            "SickLeaveEmployerPct" =>
+                int.TryParse(raw, out var v) && v >= 70 && v <= 100 ? null
+                : "Minimum 70% required (TLS §121).",
+
+            "MaxBonusPerHour" =>
+                ParseDec(raw) >= 0 ? null
+                : "Enter a positive amount.",
+
+            _ => null
+        };
+
+        if (err is not null) _settingsErrors[key] = err;
+    }
+
+    private void SaveSettings()
+    {
+        foreach (var key in _rawSettings.Keys) ValidateSetting(key);
+        if (_settingsErrors.Count > 0) return;
+
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        _settings.TaxRate                     = int.Parse(_rawSettings["TaxRate"]);
+        _settings.VacationDaysPerYear         = int.Parse(_rawSettings["VacationDaysPerYear"]);
+        _settings.MinHourlyRate               = decimal.Parse(_rawSettings["MinHourlyRate"].Replace(',', '.'), inv);
+        _settings.StandardMonthlyHours        = int.Parse(_rawSettings["StandardMonthlyHours"]);
+        _settings.OvertimeMultiplier          = decimal.Parse(_rawSettings["OvertimeMultiplier"].Replace(',', '.'), inv);
+        _settings.MaxOvertimeHours            = int.Parse(_rawSettings["MaxOvertimeHours"]);
+        _settings.NightShiftMultiplier        = decimal.Parse(_rawSettings["NightShiftMultiplier"].Replace(',', '.'), inv);
+        _settings.SickLeaveCoverageMultiplier = decimal.Parse(_rawSettings["SickLeaveCoverageMultiplier"].Replace(',', '.'), inv);
+        _settings.HolidayMultiplier           = decimal.Parse(_rawSettings["HolidayMultiplier"].Replace(',', '.'), inv);
+        _settings.SickLeaveEmployerPct        = int.Parse(_rawSettings["SickLeaveEmployerPct"]);
+        _settings.MaxBonusPerHour             = decimal.Parse(_rawSettings["MaxBonusPerHour"].Replace(',', '.'), inv);
+        _settingsOpen = false;
+    }
+
+    private sealed class SalarySettingsModel
+    {
+        public int     TaxRate                    { get; set; } = 20;
+        public int     VacationDaysPerYear        { get; set; } = 28;
+        public decimal MinHourlyRate              { get; set; } = 8.04m;
+        public int     StandardMonthlyHours       { get; set; } = 160;
+        public decimal OvertimeMultiplier         { get; set; } = 1.5m;
+        public int     MaxOvertimeHours           { get; set; } = 17;
+        public decimal NightShiftMultiplier       { get; set; } = 1.25m;
+        public decimal SickLeaveCoverageMultiplier{ get; set; } = 1.25m;
+        public decimal HolidayMultiplier          { get; set; } = 2.00m;
+        public decimal MaxBonusPerHour            { get; set; } = 3.00m;
+        public decimal MaxBonusFlat               { get; set; } = 500m;
+        public int     SickLeaveEmployerPct       { get; set; } = 70;
+    }
+
+    // ── Workers for bonus tab ────────────────────────────────────
+    private sealed class WorkerBonusRow
+    {
+        public int     Id             { get; init; }
+        public string  FullName       { get; init; } = "";
+        public string  Initials       { get; init; } = "";
+        public string  Position       { get; init; } = "";
+        public string  HomeCafe       { get; init; } = "";
+        public string  ContractType   { get; init; } = "";
+        public string  HourlyRate     { get; init; } = "";
+        public string  StartDate      { get; init; } = "";
+        public int     VacationTotal  { get; init; }
+        public int     HoursThisMonth { get; set;  }
+        public int     ShiftsThisMonth{ get; init; }
+        public decimal BonusPerHour   { get; set;  }
+        public decimal BonusFlat      { get; set;  }
+        public string  BonusComment   { get; set;  } = "";
+    }
+
+    private readonly List<WorkerBonusRow> _workers =
+    [
+        new() { Id=1, FullName="Viktooria Kask",     Initials="VK", Position="Manager",        HomeCafe="Volta", ContractType="Full-time", HourlyRate="12.00 EUR", StartDate="2022-01-01", VacationTotal=28, HoursThisMonth=142, ShiftsThisMonth=16 },
+        new() { Id=2, FullName="Anna Laas",        Initials="AL", Position="Senior Barista", HomeCafe="Volta", ContractType="Full-time", HourlyRate="8.75 EUR",  StartDate="2023-09-15", VacationTotal=28, HoursThisMonth=128, ShiftsThisMonth=14 },
+        new() { Id=3, FullName="Priit Sepp",       Initials="PS", Position="Cashier",        HomeCafe="Volta", ContractType="Full-time", HourlyRate="7.50 EUR",  StartDate="2024-01-10", VacationTotal=28, HoursThisMonth=156, ShiftsThisMonth=18 },
+        new() { Id=4, FullName="Liis Rebane",      Initials="LR", Position="Cashier",        HomeCafe="Viru",  ContractType="Full-time", HourlyRate="7.50 EUR",  StartDate="2024-03-01", VacationTotal=28, HoursThisMonth=120, ShiftsThisMonth=13 },
+        new() { Id=5, FullName="Mart Tamm",        Initials="MT", Position="Cashier",        HomeCafe="Volta", ContractType="Full-time", HourlyRate="7.25 EUR",  StartDate="2024-05-15", VacationTotal=28, HoursThisMonth=134, ShiftsThisMonth=15 },
+        new() { Id=6, FullName="Kati Vaher",       Initials="KV", Position="Junior Barista", HomeCafe="Harju", ContractType="Part-time", HourlyRate="7.00 EUR",  StartDate="2024-08-01", VacationTotal=28, HoursThisMonth=98,  ShiftsThisMonth=11 },
+        new() { Id=7, FullName="Maria Kuusk",      Initials="MK", Position="Cashier",        HomeCafe="Viru",  ContractType="Part-time", HourlyRate="7.25 EUR",  StartDate="2024-10-01", VacationTotal=28, HoursThisMonth=110, ShiftsThisMonth=12 },
+        new() { Id=8, FullName="Jaan Mets",        Initials="JM", Position="Junior Barista", HomeCafe="Harju", ContractType="Part-time", HourlyRate="7.00 EUR",  StartDate="2025-01-15", VacationTotal=28, HoursThisMonth=88,  ShiftsThisMonth=10 },
+    ];
+
+    private string GetBonusInputText(int id)
+    {
+        if (_bonusInputText.TryGetValue(id, out var raw)) return raw;
+        var w = _workers.FirstOrDefault(x => x.Id == id);
+        if (w is null) return string.Empty;
+        return GetBonusMode(id) == "flat"
+            ? (w.BonusFlat > 0 ? w.BonusFlat.ToString("0.00") : string.Empty)
+            : (w.BonusPerHour > 0 ? w.BonusPerHour.ToString("0.00") : string.Empty);
+    }
+
+    private void SetBonusText(int id, string raw)
+    {
+        _bonusInputText[id] = raw;
+        var normalized = raw.Trim().Replace(',', '.');
+        if (string.IsNullOrEmpty(normalized))
+        {
+            _bonusInputError.Remove(id);
+            if (GetBonusMode(id) == "flat") SetBonusFlat(id, 0);
+            else SetBonus(id, 0);
+            return;
+        }
+        if (decimal.TryParse(normalized, System.Globalization.NumberStyles.Any,
+                System.Globalization.CultureInfo.InvariantCulture, out var v))
+        {
+            _bonusInputError.Remove(id);
+            if (GetBonusMode(id) == "flat") SetBonusFlat(id, v);
+            else SetBonus(id, v);
+        }
+        else
+        {
+            _bonusInputError.Add(id);
+        }
+    }
+
+    private void SetBonus(int id, decimal value)
+    {
+        var worker = _workers.FirstOrDefault(w => w.Id == id);
+        if (worker is not null)
+        {
+            worker.BonusPerHour = Math.Max(0, Math.Min(value, _settings.MaxBonusPerHour));
+            _submittedWorkers.Remove(id);
+            _selfBonusPending.Remove(id);
+            _bonusesSaved = false;
+        }
+    }
+
+    private void SetBonusFlat(int id, decimal value)
+    {
+        var worker = _workers.FirstOrDefault(w => w.Id == id);
+        if (worker is not null)
+        {
+            worker.BonusFlat = Math.Max(0, Math.Min(value, _settings.MaxBonusFlat));
+            _submittedWorkers.Remove(id);
+            _selfBonusPending.Remove(id);
+            _bonusesSaved = false;
+        }
+    }
+
+    private void SetBonusComment(int id, string comment)
+    {
+        var worker = _workers.FirstOrDefault(w => w.Id == id);
+        if (worker is not null)
+        {
+            worker.BonusComment = comment;
+            _submittedWorkers.Remove(id);
+            _bonusesSaved = false;
+        }
+    }
+
+    private void OpenBonusConfirmModal()
+    {
+        if (_bonusInputError.Count > 0) return;
+        if (!_workers.Any(w => HasBonus(w))) return;
+        _bonusConfirmOpen = true;
+    }
+
+    private void CloseBonusConfirmModal() => _bonusConfirmOpen = false;
+
+    private void CloseSelfBonusPopup() => _selfBonusPopupOpen = false;
+
+    private void ConfirmBonuses()
+    {
+        var selfHasBonus = false;
+        foreach (var w in _workers.Where(w => HasBonus(w)))
+        {
+            if (w.Id == CurrentAdminWorkerId)
+            {
+                _selfBonusPending.Add(w.Id);
+                selfHasBonus = true;
+            }
+            else
+            {
+                _submittedWorkers.Add(w.Id);
+            }
+        }
+        _bonusesSaved = true;
+        _bonusConfirmOpen = false;
+        if (selfHasBonus)
+            _selfBonusPopupOpen = true;
+    }
+
+    // ── Insight detail row helper ────────────────────────────────
+    private RenderFragment InsightRow(string label, string value, bool highlight = false) =>
+        @<div style="display:flex;justify-content:space-between;align-items:baseline;padding:0.3rem 0;font-size:0.8125rem;">
+            <span style="color:var(--muted-foreground);">@label</span>
+            <span style="font-weight:@(highlight ? "700" : "500");color:@(highlight ? "var(--primary)" : "var(--foreground)");">@value</span>
+        </div>;
+
+    private sealed record SalaryMonthOption(string Key, string Label, DateTime Value);
+
+    private void BuildSalaryMonthOptions()
+    {
+        _salaryMonthOptions.Clear();
+        var currentMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+
+        for (var i = 0; i < 12; i++)
+        {
+            var month = currentMonth.AddMonths(-i);
+            _salaryMonthOptions.Add(new SalaryMonthOption(
+                month.ToString("yyyy-MM"),
+                month.ToString("MMMM yyyy"),
+                month));
+        }
+    }
+
+    private void OnSalaryMonthChanged(ChangeEventArgs e)
+    {
+        _selectedSalaryMonthKey = e.Value?.ToString() ?? "";
+        UpdateDisplayedSalary();
+    }
+
+    private void UpdateDisplayedSalary()
+    {
+        if (_salaryTemplate is null)
+            return;
+
+        var selectedMonth = _salaryMonthOptions.FirstOrDefault(o => o.Key == _selectedSalaryMonthKey)?.Value
+            ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+
+        _salary = BuildSalaryBreakdownForMonth(_salaryTemplate, selectedMonth);
+    }
+
+    private static SalaryBreakdown BuildSalaryBreakdownForMonth(SalaryBreakdown template, DateTime month)
+    {
+        var currentMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        var monthsBack = ((currentMonth.Year - month.Year) * 12) + currentMonth.Month - month.Month;
+        var monthFactor = Math.Max(0.72m, 1m - (monthsBack * 0.028m));
+
+        var hoursWorked = Math.Max(92, (int)Math.Round(template.HoursWorked * monthFactor, MidpointRounding.AwayFromZero));
+        var overtimeHours = Math.Max(2, (int)Math.Round(template.OvertimeHours * Math.Max(0.35m, monthFactor - 0.08m), MidpointRounding.AwayFromZero));
+        var vacationDaysUsed = Math.Max(0, (template.VacationDaysUsed + (monthsBack % 4)) % 8);
+        var sickDaysUsed = Math.Max(0, (template.SickDaysUsed + (monthsBack % 3)) % 7);
+        var studyLeaveDaysUsed = Math.Max(0, (template.StudyLeaveDaysUsed + (monthsBack % 2)) % 5);
+        var daysWorked = Math.Max(10, (int)Math.Round(template.DaysWorked * monthFactor, MidpointRounding.AwayFromZero));
+        var nightShiftHours = Math.Max(0, (int)Math.Round(template.NightShiftHours * Math.Max(0.4m, monthFactor - 0.05m), MidpointRounding.AwayFromZero));
+        var vacationDailyRate = decimal.Round(template.VacationDailyRate * (0.94m + (monthFactor - 0.72m) * 0.45m), 2);
+        var sickDailyRate = decimal.Round(template.SickDailyRate * (0.95m + (monthFactor - 0.72m) * 0.4m), 2);
+        var healthInsuranceSickPay = decimal.Round(template.HealthInsuranceSickPay * Math.Max(0m, 1m - (monthsBack * 0.06m)), 2);
+
+        var lines = template.Lines
+            .Select((line, index) =>
+            {
+                decimal adjustedAmount;
+                if (line.Label.Contains("Vacation", StringComparison.OrdinalIgnoreCase))
+                {
+                    adjustedAmount = decimal.Round(vacationDailyRate * Math.Max(1, vacationDaysUsed), 2);
+                }
+                else if (line.Label.Contains("Study", StringComparison.OrdinalIgnoreCase))
+                {
+                    adjustedAmount = decimal.Round((line.Amount / Math.Max(1, template.StudyLeaveDaysUsed)) * Math.Max(0, studyLeaveDaysUsed), 2);
+                }
+                else if (line.Label.Contains("Sick", StringComparison.OrdinalIgnoreCase))
+                {
+                    var employerDays = Math.Max(0, Math.Min(sickDaysUsed - 3, 5));
+                    adjustedAmount = decimal.Round(sickDailyRate * employerDays * 0.70m, 2);
+                }
+                else
+                {
+                    var weight = 0.9m + (index * 0.035m);
+                    adjustedAmount = decimal.Round(line.Amount * monthFactor * weight, 2);
+                }
+
+                return line with { Amount = adjustedAmount };
+            })
+            .Where(line => line.Amount > 0)
+            .ToList();
+
+        var gross = lines.Sum(line => line.Amount);
+        var net = decimal.Round(gross - (gross * template.TaxRate), 2);
+
+        var insights = new List<SalaryInsight>
+        {
+            new("Vacation Details", $"Used {vacationDaysUsed} vacation day{(vacationDaysUsed == 1 ? "" : "s")} in {month:MMMM}.", "primary"),
+            new("Sick Leave Details", $"Recorded {sickDaysUsed} sick day{(sickDaysUsed == 1 ? "" : "s")} for {month:MMMM}.", "lilac"),
+            new("Study Leave Details", $"Study leave this month: {studyLeaveDaysUsed} day{(studyLeaveDaysUsed == 1 ? "" : "s")}.", "default")
+        };
+
+        return template with
+        {
+            Month = month.ToString("MMMM yyyy"),
+            NetSalary = net,
+            HoursWorked = hoursWorked,
+            OvertimeHours = overtimeHours,
+            VacationDaysUsed = vacationDaysUsed,
+            SickDaysUsed = sickDaysUsed,
+            StudyLeaveDaysUsed = studyLeaveDaysUsed,
+            DaysWorked = daysWorked,
+            NightShiftHours = nightShiftHours,
+            VacationDailyRate = vacationDailyRate,
+            SickDailyRate = sickDailyRate,
+            HealthInsuranceSickPay = healthInsuranceSickPay,
+            Lines = lines,
+            Insights = insights
+        };
+    }
+
+    // ── Lifecycle ────────────────────────────────────────────────
+    protected override async Task OnInitializedAsync()
+    {
+        _salaryTemplate = await SchedulingClient.GetSalaryBreakdownAsync();
+        BuildSalaryMonthOptions();
+        _selectedSalaryMonthKey = _salaryMonthOptions.First().Key;
+        UpdateDisplayedSalary();
+    }
+}

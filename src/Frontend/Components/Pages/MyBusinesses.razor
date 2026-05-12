@@ -1,0 +1,159 @@
+@page "/my-businesses"
+@layout Layout.AuthLayout
+@inject NavigationManager Nav
+
+<div style="min-height:100vh;background:var(--background);display:flex;flex-direction:column">
+
+    <!-- Header -->
+    <header style="background:var(--card);border-bottom:1px solid var(--border)">
+        <div style="max-width:64rem;margin:0 auto;padding:0 1.5rem;height:4rem;display:flex;align-items:center;justify-content:space-between">
+            <div style="display:flex;align-items:center;gap:0.5rem">
+                <div style="width:2rem;height:2rem;border-radius:0.5rem;background:linear-gradient(135deg,var(--primary),hsl(123,20%,60%));display:flex;align-items:center;justify-content:center;color:var(--primary-foreground);font-weight:700">B</div>
+                <span style="font-weight:700;font-size:1.125rem;color:var(--foreground)">Buka</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:1rem">
+                <div style="display:flex;align-items:center;gap:0.625rem">
+                    <div class="avatar avatar-sm" style="background:var(--foreground);color:var(--background)">@_userName[0]</div>
+                    <span style="font-size:0.875rem;font-weight:500;color:var(--foreground);display:none" class="sm:block">Hi, @_userName</span>
+                </div>
+                <ThemeToggle />
+                <button class="btn btn-ghost btn-icon" @onclick="HandleLogout" title="Log out">
+                    <Icon Name="logout" Size="16" />
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main content -->
+    <main style="max-width:64rem;margin:0 auto;padding:2.5rem 1.5rem;width:100%;flex:1">
+
+        <!-- Title row -->
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:2rem">
+            <h1 style="font-size:1.875rem;font-weight:700;color:var(--foreground)">Companies</h1>
+            <div style="display:flex;gap:0.75rem;flex-wrap:wrap">
+                <button class="btn btn-outline rounded-xl" @onclick="OpenJoin">
+                    <Icon Name="arrow-right" Size="15" />Join with code
+                </button>
+                <button class="btn btn-gradient rounded-xl" @onclick='() => Nav.NavigateTo("/register-company")'>
+                    <Icon Name="plus" Size="15" />Add new company
+                </button>
+            </div>
+        </div>
+
+        <!-- Search (only when > 3 businesses) -->
+        @if (_businesses.Count > 3)
+        {
+            <div style="max-width:22rem;margin-bottom:1.5rem">
+                <div class="input-wrapper">
+                    <span class="input-icon"><Icon Name="search" Size="15" /></span>
+                    <input class="form-input" placeholder="Search companies..." @bind="_search" @bind:event="oninput" />
+                </div>
+            </div>
+        }
+
+        <!-- Business grid or empty state -->
+        @if (FilteredBusinesses.Count > 0)
+        {
+            <div style="display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">
+                @foreach (var biz in FilteredBusinesses)
+                {
+                    <button @onclick="() => SelectBusiness(biz.Id)"
+                            style="background:var(--card);border:1px solid var(--border);border-radius:1rem;padding:1.5rem;text-align:left;cursor:pointer;transition:var(--transition-slow);width:100%"
+                            onmouseover="this.style.borderColor='var(--primary)';this.style.boxShadow='var(--shadow-md)'"
+                            onmouseout="this.style.borderColor='var(--border)';this.style.boxShadow='none'">
+                        <div style="width:3rem;height:3rem;border-radius:0.75rem;background:hsla(123,25%,78%,0.15);display:flex;align-items:center;justify-content:center;margin-bottom:1rem;color:hsl(123,25%,40%)">
+                            <Icon Name="building2" Size="22" />
+                        </div>
+                        <h3 style="font-weight:600;color:var(--foreground);font-size:1.0625rem;margin-bottom:0.25rem">@biz.Name</h3>
+                        <p style="font-size:0.875rem;color:var(--muted-foreground)">@biz.Role</p>
+                        <p style="font-size:0.75rem;color:var(--muted-foreground);margin-top:0.5rem;font-family:monospace">@biz.Code</p>
+                    </button>
+                }
+            </div>
+        }
+        else
+        {
+            <div style="max-width:22rem">
+                <div style="background:var(--card);border:1px solid var(--border);border-radius:1rem;padding:2.5rem;text-align:center">
+                    <div style="width:4rem;height:4rem;border-radius:1rem;background:var(--muted);display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;color:var(--muted-foreground);opacity:0.6">
+                        <Icon Name="building2" Size="28" />
+                    </div>
+                    <p style="color:var(--muted-foreground);margin-bottom:0.5rem">You are not currently associated with any company.</p>
+                    <p style="font-size:0.875rem;color:var(--muted-foreground)">
+                        <button style="color:hsl(123,25%,40%);font-weight:500;background:none;border:none;cursor:pointer;font-family:inherit;font-size:inherit" @onclick="OpenJoin">Join a company</button>
+                        with a code or wait for an invite.
+                    </p>
+                </div>
+            </div>
+        }
+    </main>
+</div>
+
+<!-- Join dialog -->
+@if (_joinOpen)
+{
+    <div class="overlay" @onclick="CloseJoin">
+        <div class="dialog" @onclick:stopPropagation="true">
+            @if (!_joinSubmitted)
+            {
+                <div class="dialog-header">Join a company</div>
+                <div class="dialog-body">
+                    <p style="font-size:0.9375rem;color:var(--muted-foreground);margin-bottom:1.25rem">
+                        Enter the company code you received from your manager
+                    </p>
+                    <input class="form-input" placeholder="e.g. GR-ABC12"
+                           style="text-align:center;font-size:1.125rem;letter-spacing:0.25em;font-weight:600;font-family:monospace;height:3rem;margin-bottom:1.25rem"
+                           value="@_companyCode"
+                           @oninput="e => _companyCode = (e.Value?.ToString() ?? string.Empty).ToUpper()" />
+                    <div class="dialog-footer" style="padding:0">
+                        <button class="btn btn-outline flex-1" @onclick="CloseJoin">Cancel</button>
+                        <button class="btn btn-gradient flex-1" @onclick="HandleJoin">Join</button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="dialog-body" style="text-align:center;padding:2rem 1.5rem">
+                    <div style="width:4rem;height:4rem;border-radius:9999px;background:hsla(123,25%,78%,0.15);display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;color:hsl(123,25%,40%)">
+                        <Icon Name="check-circle" Size="28" />
+                    </div>
+                    <h3 style="font-size:1.25rem;font-weight:700;color:var(--foreground);margin-bottom:0.5rem">Request sent!</h3>
+                    <p style="font-size:0.9375rem;color:var(--muted-foreground);margin-bottom:1.5rem">
+                        Your join request has been sent. You'll be notified once the admin confirms.
+                    </p>
+                    <button class="btn btn-gradient" @onclick="CloseJoin">Got it</button>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private string _userName = "User";
+    private bool _joinOpen;
+    private bool _joinSubmitted;
+    private string _companyCode = "";
+    private string _search = "";
+
+    private List<Business> _businesses = new();
+
+    private List<Business> FilteredBusinesses =>
+        string.IsNullOrWhiteSpace(_search)
+            ? _businesses
+            : _businesses.Where(b => b.Name.Contains(_search, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    private void OpenJoin() { _joinOpen = true; _joinSubmitted = false; _companyCode = ""; }
+    private void CloseJoin() { _joinOpen = false; }
+
+    private void HandleJoin()
+    {
+        if (string.IsNullOrWhiteSpace(_companyCode)) return;
+        _joinSubmitted = true;
+    }
+
+    private void SelectBusiness(string id) => Nav.NavigateTo("/home");
+
+    private void HandleLogout() => Nav.NavigateTo("/login");
+
+    record Business(string Id, string Name, string Role, string Code);
+}

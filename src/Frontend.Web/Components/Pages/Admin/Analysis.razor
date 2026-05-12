@@ -1,0 +1,331 @@
+@page "/analysis"
+@inject ISchedulingClient SchedulingClient
+
+<PageTitle>Analysis</PageTitle>
+<TopNavigation />
+
+<style>
+    @@keyframes fadeSlideUp {
+        from { opacity: 0; transform: translateY(1.5rem); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    @@keyframes growWidth {
+        from { width: 0%; }
+    }
+    @@keyframes growHeight {
+        from { height: 0%; }
+    }
+    @@keyframes fadeIn {
+        from { opacity: 0; }
+        to   { opacity: 1; }
+    }
+    @@keyframes ringFill {
+        from { stroke-dasharray: 0 264; }
+    }
+    @@keyframes pulseGlow {
+        0%, 100% { box-shadow: 0 0 0 0 hsl(164 19% 40% / 0.15); }
+        50%      { box-shadow: 0 0 12px 4px hsl(164 19% 40% / 0.1); }
+    }
+    @@keyframes countUp {
+        from { opacity: 0; transform: scale(0.5); }
+        to   { opacity: 1; transform: scale(1); }
+    }
+    .a-card       { animation: fadeSlideUp 0.5s ease-out both; }
+    .a-card-d1    { animation-delay: 0.05s; }
+    .a-card-d2    { animation-delay: 0.1s; }
+    .a-card-d3    { animation-delay: 0.15s; }
+    .a-card-d4    { animation-delay: 0.2s; }
+    .a-chart      { animation: fadeSlideUp 0.6s ease-out 0.25s both; }
+    .a-chart-r    { animation: fadeSlideUp 0.6s ease-out 0.35s both; }
+    .a-bottom     { animation: fadeSlideUp 0.6s ease-out 0.4s both; }
+    .a-bottom-d2  { animation: fadeSlideUp 0.6s ease-out 0.5s both; }
+    .a-bottom-d3  { animation: fadeSlideUp 0.6s ease-out 0.6s both; }
+    .a-bar-grow   { animation: growWidth 0.8s ease-out 0.4s both; }
+    .a-bar-v      { animation: growHeight 0.8s ease-out 0.5s both; }
+    .a-ring       { animation: ringFill 1.2s ease-out 0.6s both; }
+    .a-number     { animation: countUp 0.4s ease-out both; }
+    .a-glow       { animation: pulseGlow 2.5s ease-in-out infinite; }
+    .a-progress   { animation: growWidth 1s ease-out 0.3s both; }
+</style>
+
+<div class="page-bg">
+    <div class="page-padded">
+        <div style="margin-bottom:2rem;">
+            <h1 class="page-title">Analysis</h1>
+            <p class="page-subtitle">Your work statistics and earnings overview</p>
+        </div>
+
+        @if (_analysis is not null && _analysis.MonthlyHours.Count > 0)
+        {
+            var totalHours = _analysis.MonthlyHours.Sum(x => x.Hours);
+            var totalGross = _analysis.MonthlyHours.Sum(x => x.Gross);
+            var totalNet = _analysis.MonthlyHours.Sum(x => x.Net);
+            var avgHours = totalHours / Math.Max(_analysis.MonthlyHours.Count, 1);
+            var maxMonth = _analysis.MonthlyHours.OrderByDescending(x => x.Hours).First();
+            var minMonth = _analysis.MonthlyHours.OrderBy(x => x.Hours).First();
+            var vacUsed = _analysis.LeaveBalance.FirstOrDefault(x => x.Label == "Used")?.Value ?? 0;
+            var vacRemaining = _analysis.LeaveBalance.FirstOrDefault(x => x.Label == "Remaining")?.Value ?? 0;
+            var vacTotal = vacUsed + vacRemaining;
+            var vacPct = vacTotal > 0 ? (int)((double)vacUsed / vacTotal * 100) : 0;
+            var sickDays = 5;
+            var totalShifts = _analysis.ShiftLocations.Sum(x => x.Value);
+
+            <!-- ── Hero stat cards ── -->
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem;">
+                <!-- Hours this month -->
+                <div class="a-card a-card-d1 a-glow" style="background:var(--card);border:1px solid var(--border);border-radius:0.875rem;padding:1.25rem;position:relative;overflow:hidden;">
+                    <div style="position:absolute;top:-1rem;right:-1rem;width:5rem;height:5rem;background:hsl(164 19% 40% / 0.06);border-radius:50%;"></div>
+                    <p style="font-size:0.7rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted-foreground);margin:0 0 0.5rem;">Hours this month</p>
+                    <p class="a-number" style="font-size:2rem;font-weight:800;margin:0;color:var(--foreground);line-height:1;animation-delay:0.3s;">@_analysis.Metrics[0].Value</p>
+                    <p style="font-size:0.75rem;color:var(--muted-foreground);margin:0.375rem 0 0;">@_analysis.Metrics[0].Subtext</p>
+                    <div style="margin-top:0.75rem;height:3px;background:hsl(102 14% 91%);border-radius:999px;">
+                        <div class="a-progress" style="height:100%;width:@(Math.Min(100, (int)((double)68 / 160 * 100)))%;background:linear-gradient(90deg, hsl(164 19% 40%), hsl(196 24% 46%));border-radius:999px;"></div>
+                    </div>
+                    <p style="font-size:0.625rem;color:var(--muted-foreground);margin:0.25rem 0 0;">68 / 160 target hours</p>
+                </div>
+
+                <!-- Avg monthly -->
+                <div class="a-card a-card-d2" style="background:var(--card);border:1px solid var(--border);border-radius:0.875rem;padding:1.25rem;position:relative;overflow:hidden;">
+                    <div style="position:absolute;top:-1rem;right:-1rem;width:5rem;height:5rem;background:hsl(196 24% 46% / 0.06);border-radius:50%;"></div>
+                    <p style="font-size:0.7rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted-foreground);margin:0 0 0.5rem;">Avg monthly hours</p>
+                    <p style="font-size:2rem;font-weight:800;margin:0;color:var(--foreground);line-height:1;">@(avgHours)h</p>
+                    <p style="font-size:0.75rem;color:var(--muted-foreground);margin:0.375rem 0 0;">This year · @totalHours h total</p>
+                    <div style="display:flex;align-items:center;gap:0.375rem;margin-top:0.625rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="hsl(164 19% 40%)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg>
+                        <span style="font-size:0.6875rem;color:hsl(164 19% 40%);font-weight:600;">Best: @maxMonth.Month (@(maxMonth.Hours)h)</span>
+                    </div>
+                </div>
+
+                <!-- Vacation balance -->
+                <div class="a-card a-card-d3" style="background:var(--card);border:1px solid var(--border);border-radius:0.875rem;padding:1.25rem;position:relative;overflow:hidden;">
+                    <div style="position:absolute;top:-1rem;right:-1rem;width:5rem;height:5rem;background:hsl(123 25% 55% / 0.06);border-radius:50%;"></div>
+                    <p style="font-size:0.7rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted-foreground);margin:0 0 0.5rem;">Vacation balance</p>
+                    <div style="display:flex;align-items:baseline;gap:0.375rem;">
+                        <p style="font-size:2rem;font-weight:800;margin:0;color:var(--foreground);line-height:1;">@(vacRemaining)d</p>
+                        <span style="font-size:0.875rem;color:var(--muted-foreground);font-weight:400;">remaining</span>
+                    </div>
+                    <div style="margin-top:0.75rem;height:3px;background:hsl(102 14% 91%);border-radius:999px;">
+                        <div style="height:100%;width:@vacPct%;background:linear-gradient(90deg, hsl(123 25% 55%), hsl(164 19% 40%));border-radius:999px;"></div>
+                    </div>
+                    <p style="font-size:0.625rem;color:var(--muted-foreground);margin:0.25rem 0 0;">@vacUsed used of @vacTotal days</p>
+                </div>
+
+                <!-- Sick leave -->
+                <div class="a-card a-card-d4" style="background:var(--card);border:1px solid var(--border);border-radius:0.875rem;padding:1.25rem;position:relative;overflow:hidden;">
+                    <div style="position:absolute;top:-1rem;right:-1rem;width:5rem;height:5rem;background:hsl(2 40% 55% / 0.06);border-radius:50%;"></div>
+                    <p style="font-size:0.7rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted-foreground);margin:0 0 0.5rem;">Sick leave</p>
+                    <p style="font-size:2rem;font-weight:800;margin:0;color:var(--foreground);line-height:1;">@(sickDays)d</p>
+                    <p style="font-size:0.75rem;color:var(--muted-foreground);margin:0.375rem 0 0;">This year</p>
+                    <div style="display:flex;align-items:center;gap:0.375rem;margin-top:0.625rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="hsl(2 40% 55%)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+                        <span style="font-size:0.6875rem;color:hsl(2 40% 55%);font-weight:500;">3 incidents</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Monthly Hours Chart + Earnings ── -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem;">
+
+                <!-- Monthly Hours — visual bar chart -->
+                <div class="a-chart" style="background:var(--card);border:1px solid var(--border);border-radius:0.875rem;padding:1.25rem;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;">
+                        <h2 style="margin:0;font-size:1rem;font-weight:700;">Monthly Hours</h2>
+                        <span style="font-size:0.6875rem;color:var(--muted-foreground);background:hsl(102 14% 91%);padding:0.2rem 0.5rem;border-radius:999px;">@totalHours h total</span>
+                    </div>
+                    @{
+                        var maxHours = _analysis.MonthlyHours.Max(m => m.Hours);
+                    }
+                    <div style="display:flex;align-items:flex-end;gap:0.375rem;height:10rem;">
+                        @foreach (var month in _analysis.MonthlyHours)
+                        {
+                            var barPct = maxHours > 0 ? (int)((double)month.Hours / maxHours * 100) : 0;
+                            var isCurrentMonth = month.Month == "Dec";
+                            var barColor = isCurrentMonth
+                                ? "background:linear-gradient(180deg, hsl(196 24% 46%), hsl(196 24% 56%));"
+                                : "background:linear-gradient(180deg, hsl(164 19% 40%), hsl(164 19% 50%));";
+                            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:0.25rem;height:100%;">
+                                <span style="font-size:0.5625rem;font-weight:600;color:@(isCurrentMonth ? "hsl(196 24% 46%)" : "var(--muted-foreground)");">@month.Hours</span>
+                                <div style="flex:1;width:100%;display:flex;align-items:flex-end;">
+                                    <div class="a-bar-v" style="width:100%;height:@barPct%;@barColor border-radius:0.25rem 0.25rem 0 0;min-height:2px;opacity:@(isCurrentMonth ? "1" : "0.75");"></div>
+                                </div>
+                                <span style="font-size:0.5625rem;font-weight:@(isCurrentMonth ? "700" : "500");color:@(isCurrentMonth ? "hsl(196 24% 46%)" : "var(--muted-foreground)");">@month.Month</span>
+                            </div>
+                        }
+                    </div>
+                    <div style="display:flex;justify-content:space-between;margin-top:0.75rem;padding-top:0.625rem;border-top:1px solid var(--border);">
+                        <div style="display:flex;align-items:center;gap:0.375rem;">
+                            <div style="width:0.5rem;height:0.5rem;border-radius:0.125rem;background:hsl(164 19% 40%);"></div>
+                            <span style="font-size:0.625rem;color:var(--muted-foreground);">Completed</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:0.375rem;">
+                            <div style="width:0.5rem;height:0.5rem;border-radius:0.125rem;background:hsl(196 24% 46%);"></div>
+                            <span style="font-size:0.625rem;color:var(--muted-foreground);">Current month</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Earnings Trend — visual with bars -->
+                <div class="a-chart-r" style="background:var(--card);border:1px solid var(--border);border-radius:0.875rem;padding:1.25rem;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;">
+                        <h2 style="margin:0;font-size:1rem;font-weight:700;">Earnings Trend</h2>
+                        <span style="font-size:0.6875rem;color:var(--muted-foreground);background:hsl(102 14% 91%);padding:0.2rem 0.5rem;border-radius:999px;">€@totalNet net YTD</span>
+                    </div>
+                    @{
+                        var maxGross = _analysis.MonthlyHours.Max(m => m.Gross);
+                    }
+                    <div style="display:grid;gap:0.375rem;">
+                        @foreach (var month in _analysis.MonthlyHours)
+                        {
+                            var grossPct = maxGross > 0 ? (int)((double)month.Gross / (double)maxGross * 100) : 0;
+                            var netPct = maxGross > 0 ? (int)((double)month.Net / (double)maxGross * 100) : 0;
+                            var isCurrentMonth = month.Month == "Dec";
+                            <div style="display:grid;grid-template-columns:2rem 1fr auto;gap:0.5rem;align-items:center;">
+                                <span style="font-size:0.625rem;font-weight:@(isCurrentMonth ? "700" : "500");color:@(isCurrentMonth ? "hsl(196 24% 46%)" : "var(--muted-foreground)");">@month.Month</span>
+                                <div style="height:1.125rem;background:hsl(102 14% 91% / 0.5);border-radius:0.25rem;position:relative;overflow:hidden;">
+                                    <div class="a-bar-grow" style="position:absolute;inset:0;width:@grossPct%;background:hsl(164 19% 40% / 0.2);border-radius:0.25rem;"></div>
+                                    <div class="a-bar-grow" style="position:absolute;inset:0;width:@netPct%;background:linear-gradient(90deg, hsl(164 19% 40% / 0.6), hsl(164 19% 50% / 0.4));border-radius:0.25rem;"></div>
+                                </div>
+                                <div style="text-align:right;min-width:6.5rem;">
+                                    <span style="font-size:0.6875rem;font-weight:600;color:var(--foreground);">€@month.Gross</span>
+                                    <span style="font-size:0.5625rem;color:var(--muted-foreground);"> / €@month.Net</span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div style="display:flex;justify-content:space-between;margin-top:0.75rem;padding-top:0.625rem;border-top:1px solid var(--border);">
+                        <div style="display:flex;align-items:center;gap:0.375rem;">
+                            <div style="width:0.5rem;height:0.5rem;border-radius:0.125rem;background:hsl(164 19% 40% / 0.2);"></div>
+                            <span style="font-size:0.625rem;color:var(--muted-foreground);">Gross</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:0.375rem;">
+                            <div style="width:0.5rem;height:0.5rem;border-radius:0.125rem;background:hsl(164 19% 40% / 0.6);"></div>
+                            <span style="font-size:0.625rem;color:var(--muted-foreground);">Net</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Bottom row: Locations + Vacation Ring + Year Summary ── -->
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;">
+
+                <!-- Shifts by Location — horizontal bars with count -->
+                <div class="a-bottom" style="background:var(--card);border:1px solid var(--border);border-radius:0.875rem;padding:1.25rem;">
+                    <h3 style="margin:0 0 1rem;font-size:1rem;font-weight:700;">Shifts by Location</h3>
+                    @{
+                        var maxShifts = _analysis.ShiftLocations.Max(l => l.Value);
+                        var locColors = new[] { "hsl(164 19% 40%)", "hsl(196 24% 46%)", "hsl(280 30% 55%)" };
+                        var locIdx = 0;
+                    }
+                    <div style="display:grid;gap:0.875rem;">
+                        @foreach (var item in _analysis.ShiftLocations)
+                        {
+                            var pct = maxShifts > 0 ? (int)((double)item.Value / maxShifts * 100) : 0;
+                            var color = locColors[locIdx % locColors.Length];
+                            locIdx++;
+                            <div>
+                                <div style="display:flex;justify-content:space-between;margin-bottom:0.375rem;">
+                                    <div style="display:flex;align-items:center;gap:0.375rem;">
+                                        <div style="width:0.5rem;height:0.5rem;border-radius:50%;background:@color;"></div>
+                                        <span style="font-size:0.8125rem;font-weight:500;color:var(--foreground);">@item.Label</span>
+                                    </div>
+                                    <div style="display:flex;align-items:baseline;gap:0.25rem;">
+                                        <span style="font-size:0.875rem;font-weight:700;color:var(--foreground);">@item.Value</span>
+                                        <span style="font-size:0.625rem;color:var(--muted-foreground);">shifts</span>
+                                    </div>
+                                </div>
+                                <div style="height:0.5rem;background:hsl(102 14% 91%);border-radius:999px;overflow:hidden;">
+                                    <div class="a-bar-grow" style="height:100%;width:@pct%;background:@color;border-radius:999px;opacity:0.75;"></div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div style="margin-top:1rem;padding-top:0.75rem;border-top:1px solid var(--border);text-align:center;">
+                        <span style="font-size:0.75rem;color:var(--muted-foreground);">Total: </span>
+                        <span style="font-size:0.875rem;font-weight:700;color:var(--foreground);">@totalShifts shifts</span>
+                    </div>
+                </div>
+
+                <!-- Vacation Balance — Ring -->
+                <div class="a-bottom-d2" style="background:var(--card);border:1px solid var(--border);border-radius:0.875rem;padding:1.25rem;display:flex;flex-direction:column;align-items:center;">
+                    <h3 style="margin:0 0 1.25rem;font-size:1rem;font-weight:700;align-self:flex-start;">Vacation Balance</h3>
+
+                    <!-- SVG Ring -->
+                    <div style="position:relative;width:8rem;height:8rem;margin-bottom:1rem;">
+                        <svg viewBox="0 0 100 100" style="width:100%;height:100%;transform:rotate(-90deg);">
+                            <circle cx="50" cy="50" r="42" fill="none" stroke="hsl(102 14% 91%)" stroke-width="8"/>
+                            <circle class="a-ring" cx="50" cy="50" r="42" fill="none" stroke="hsl(164 19% 40%)" stroke-width="8"
+                                    stroke-dasharray="@((int)(2 * Math.PI * 42 * vacPct / 100)) @((int)(2 * Math.PI * 42))"
+                                    stroke-linecap="round"/>
+                        </svg>
+                        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                            <span style="font-size:1.5rem;font-weight:800;color:var(--foreground);line-height:1;">@vacPct%</span>
+                            <span style="font-size:0.5625rem;color:var(--muted-foreground);">used</span>
+                        </div>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;width:100%;">
+                        <div style="text-align:center;padding:0.5rem;background:hsl(164 19% 40% / 0.08);border-radius:0.5rem;">
+                            <p style="font-size:1.125rem;font-weight:700;margin:0;color:hsl(164 19% 38%);">@vacUsed</p>
+                            <p style="font-size:0.625rem;color:var(--muted-foreground);margin:0;">Used</p>
+                        </div>
+                        <div style="text-align:center;padding:0.5rem;background:hsl(102 14% 91% / 0.5);border-radius:0.5rem;">
+                            <p style="font-size:1.125rem;font-weight:700;margin:0;color:var(--foreground);">@vacRemaining</p>
+                            <p style="font-size:0.625rem;color:var(--muted-foreground);margin:0;">Remaining</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Year Summary — clean stat rows -->
+                <div class="a-bottom-d3" style="background:var(--card);border:1px solid var(--border);border-radius:0.875rem;padding:1.25rem;">
+                    <h3 style="margin:0 0 1rem;font-size:1rem;font-weight:700;">Year Summary</h3>
+                    <div style="display:grid;gap:0.625rem;">
+                        <div style="display:flex;align-items:center;gap:0.625rem;padding:0.625rem 0.75rem;background:hsl(164 19% 40% / 0.06);border-radius:0.5rem;border-left:3px solid hsl(164 19% 40%);">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="hsl(164 19% 40%)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            <div style="flex:1;">
+                                <p style="font-size:0.6875rem;color:var(--muted-foreground);margin:0;">Total hours</p>
+                                <p style="font-size:1rem;font-weight:700;margin:0;">@totalHours h</p>
+                            </div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:0.625rem;padding:0.625rem 0.75rem;background:hsl(196 24% 46% / 0.06);border-radius:0.5rem;border-left:3px solid hsl(196 24% 46%);">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="hsl(196 24% 46%)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            <div style="flex:1;">
+                                <p style="font-size:0.6875rem;color:var(--muted-foreground);margin:0;">Total gross</p>
+                                <p style="font-size:1rem;font-weight:700;margin:0;">€@totalGross</p>
+                            </div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:0.625rem;padding:0.625rem 0.75rem;background:hsl(164 19% 40% / 0.06);border-radius:0.5rem;border-left:3px solid hsl(164 19% 50%);">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="hsl(164 19% 50%)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            <div style="flex:1;">
+                                <p style="font-size:0.6875rem;color:var(--muted-foreground);margin:0;">Total net</p>
+                                <p style="font-size:1rem;font-weight:700;margin:0;">€@totalNet</p>
+                            </div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:0.625rem;padding:0.625rem 0.75rem;background:hsl(123 25% 55% / 0.06);border-radius:0.5rem;border-left:3px solid hsl(123 25% 55%);">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="hsl(123 25% 55%)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                            <div style="flex:1;">
+                                <p style="font-size:0.6875rem;color:var(--muted-foreground);margin:0;">Total shifts</p>
+                                <p style="font-size:1rem;font-weight:700;margin:0;">@totalShifts</p>
+                            </div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:0.625rem;padding:0.625rem 0.75rem;background:hsl(2 40% 55% / 0.06);border-radius:0.5rem;border-left:3px solid hsl(2 40% 55%);">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="hsl(2 40% 55%)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+                            <div style="flex:1;">
+                                <p style="font-size:0.6875rem;color:var(--muted-foreground);margin:0;">Sick days</p>
+                                <p style="font-size:1rem;font-weight:700;margin:0;">@sickDays d</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private AnalysisData? _analysis;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _analysis = await SchedulingClient.GetAnalysisDataAsync();
+    }
+}

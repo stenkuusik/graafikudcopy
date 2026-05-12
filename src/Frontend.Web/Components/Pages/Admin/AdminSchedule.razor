@@ -1,0 +1,599 @@
+@page "/admin/schedule"
+@implements IDisposable
+@inject IAdminScheduleClient AdminScheduleClient
+@inject NavigationManager Nav
+@inject Frontend.Web.Services.RoleService RoleService
+
+<PageTitle>Schedule — Admin</PageTitle>
+<TopNavigation />
+
+<div class="page-bg">
+    <div style="padding:1.5rem 1.5rem 4rem;max-width:92rem;margin:0 auto;">
+
+        @if (_loading && _data == null)
+        {
+            <div style="display:flex;align-items:center;justify-content:center;height:18rem;color:var(--muted-foreground);font-size:0.875rem;">Loading...</div>
+        }
+        else
+        {
+            <!-- ── Page header ──────────────────────────────────────────────── -->
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
+                <div>
+                    <h1 class="page-title" style="font-weight:700;margin:0 0 0.25rem;">Schedule</h1>
+                    <p class="page-subtitle" style="margin:0;">Review, edit and publish the monthly work schedule</p>
+                </div>
+                <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+                    @{
+                        var (badgeBg, badgeFg, badgeLabel) = Status switch
+                        {
+                            ScheduleStatus.Published => ("hsl(164 25% 48% / 0.12)", "hsl(164 25% 28%)", "● Live"),
+                            ScheduleStatus.Draft     => ("hsl(38 62% 52% / 0.15)", "hsl(38 55% 24%)", "● Draft"),
+                            _                        => ("hsl(220 14% 92%)",        "hsl(220 14% 44%)", "● No schedule")
+                        };
+                    }
+                    <span style="padding:0.25rem 0.875rem;border-radius:999px;font-size:0.8rem;font-weight:700;background:@badgeBg;color:@badgeFg;letter-spacing:0.01em;">@badgeLabel</span>
+                    <!-- Month navigator -->
+                    <div style="display:flex;align-items:center;gap:0.25rem;background:hsl(64 20% 80% / 0.35);padding:0.25rem;border-radius:0.75rem;">
+                        <button type="button" @onclick="PrevMonth" disabled="@_loading"
+                                style="width:2rem;height:2rem;display:flex;align-items:center;justify-content:center;border:none;background:transparent;cursor:pointer;border-radius:0.5rem;color:var(--foreground);">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                        </button>
+                        <span style="font-size:0.875rem;font-weight:600;color:var(--foreground);min-width:8rem;text-align:center;">@MonthLabel</span>
+                        <button type="button" @onclick="NextMonth" disabled="@_loading"
+                                style="width:2rem;height:2rem;display:flex;align-items:center;justify-content:center;border:none;background:transparent;cursor:pointer;border-radius:0.5rem;color:var(--foreground);">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Action bar ───────────────────────────────────────────────── -->
+            <div style="display:flex;align-items:center;gap:0.625rem;margin-bottom:1.25rem;flex-wrap:wrap;">
+                @if (Status == ScheduleStatus.None)
+                {
+                    <button type="button" @onclick="OnGenerateClick" disabled="@_generating" style="@PrimaryBtn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                        @(_generating ? "Generating…" : "Generate Schedule")
+                    </button>
+                }
+                else if (Status == ScheduleStatus.Draft)
+                {
+                    <button type="button" @onclick="OnGenerateClick" disabled="@_generating" style="@GhostBtn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+                        @(_generating ? "Generating…" : "Regenerate")
+                    </button>
+                    <button type="button" @onclick='() => _showDiscardModal = true' style="@DangerGhostBtn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                        Discard Draft
+                    </button>
+                    <span style="flex:1;"></span>
+                    <button type="button" @onclick='() => _showPublishModal = true' disabled="@_publishing" style="@PrimaryBtn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        @(_publishing ? "Publishing…" : "Publish Schedule →")
+                    </button>
+                }
+                else
+                {
+                    <button type="button" @onclick="OnGenerateClick" disabled="@_generating" style="@GhostBtn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+                        @(_generating ? "Generating…" : "Regenerate")
+                    </button>
+                    @if (_data?.Schedule?.PublishedAt != null)
+                    {
+                        <span style="font-size:0.8rem;color:var(--muted-foreground);">
+                            Published @_data.Schedule.PublishedAt.Value.ToString("d MMM yyyy, HH:mm")
+                            @if (_data.Schedule.PublishedBy is { } by) { @($" by {by}") }
+                        </span>
+                    }
+                }
+            </div>
+
+            <!-- ── Live-edit warning ────────────────────────────────────────── -->
+            @if (Status == ScheduleStatus.Published)
+            {
+                <div style="display:flex;align-items:center;gap:0.625rem;padding:0.625rem 1rem;background:hsl(38 62% 52% / 0.08);border:1px solid hsl(38 62% 52% / 0.22);border-radius:0.625rem;margin-bottom:1.25rem;font-size:0.8125rem;color:hsl(38 55% 26%);">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    <span>This schedule is <strong>live</strong>. Any edits you make are visible to workers immediately.</span>
+                </div>
+            }
+
+            <!-- ── Empty state ──────────────────────────────────────────────── -->
+            @if (Status == ScheduleStatus.None && !_generating)
+            {
+                <div class="card-section" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4rem 2rem;text-align:center;gap:1.125rem;min-height:16rem;">
+                    <div style="width:3.5rem;height:3.5rem;border-radius:1rem;background:hsl(64 20% 80% / 0.5);display:flex;align-items:center;justify-content:center;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--muted-foreground)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+                    </div>
+                    <div>
+                        <p style="font-size:1.0625rem;font-weight:700;color:var(--foreground);margin:0 0 0.375rem;">No schedule for @MonthLabel</p>
+                        <p style="font-size:0.875rem;color:var(--muted-foreground);margin:0;">Generate a draft to review and publish the month's shifts.</p>
+                    </div>
+                    <button type="button" @onclick="OnGenerateClick" style="@PrimaryBtn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                        Generate Schedule
+                    </button>
+                </div>
+            }
+
+            <!-- ── Generating skeleton ──────────────────────────────────────── -->
+            @if (_generating)
+            {
+                <div class="card-section" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4rem 2rem;text-align:center;gap:0.75rem;min-height:16rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="animation:spin 1s linear infinite;"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                    <p style="font-size:0.9375rem;font-weight:600;color:var(--foreground);margin:0;">Generating schedule for @MonthLabel…</p>
+                    <p style="font-size:0.8125rem;color:var(--muted-foreground);margin:0;">This takes a moment</p>
+                </div>
+            }
+
+            <!-- ── Calendar grid ────────────────────────────────────────────── -->
+            @if (HasSchedule && !_generating)
+            {
+                <div class="card-section" style="padding:1rem;overflow-x:auto;">
+                    <div style="min-width:54rem;">
+
+                        <!-- Day-of-week headers -->
+                        <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0.375rem;margin-bottom:0.375rem;">
+                            @foreach (var hdr in new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" })
+                            {
+                                <div style="text-align:center;font-size:0.7rem;font-weight:700;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.06em;padding:0.25rem 0;">@hdr</div>
+                            }
+                        </div>
+
+                        <!-- Day cells -->
+                        <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0.375rem;align-items:start;">
+
+                            @for (var pad = 0; pad < FirstDayOffset; pad++)
+                            {
+                                <div></div>
+                            }
+
+                            @for (var d = 1; d <= DaysInMonth; d++)
+                            {
+                                var day      = d;
+                                var dayData  = DayData(day);
+                                var date     = new DateTime(_year, _month, day);
+                                var isWeekend = date.DayOfWeek == DayOfWeek.Saturday || date.DayOfWeek == DayOfWeek.Sunday;
+                                var isToday  = dayData?.IsToday ?? false;
+
+                                <div style="background:@(isToday ? "hsl(186 21% 40% / 0.06)" : isWeekend ? "hsl(220 14% 98%)" : "var(--card)");border:1px solid @(isToday ? "hsl(186 21% 40% / 0.28)" : "var(--border)");border-radius:0.5rem;padding:0.4rem;min-height:7.5rem;display:flex;flex-direction:column;gap:0.225rem;">
+
+                                    <div style="margin-bottom:0.1rem;">
+                                        <span style="font-size:0.75rem;font-weight:700;color:@(isToday ? "var(--primary)" : "var(--foreground)");">@day</span>
+                                    </div>
+
+                                    @if (dayData != null)
+                                    {
+                                        @foreach (var shift in dayData.Shifts)
+                                        {
+                                            var s = shift;
+                                            <div style="background:@(isWeekend ? "var(--background)" : "hsl(64 20% 80% / 0.18)");border:1px solid var(--border);border-radius:0.35rem;padding:0.275rem 0.375rem;font-size:0.67rem;display:flex;flex-direction:column;gap:0.1rem;">
+                                                <div style="display:flex;align-items:center;gap:0.275rem;">
+                                                    <div style="width:1.1rem;height:1.1rem;border-radius:999px;background:hsl(133 18% 72%);color:hsl(201 20% 18%);font-size:0.45rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;">@s.Initials</div>
+                                                    <span style="font-weight:600;color:var(--foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:5rem;">@s.EmployeeName</span>
+                                                </div>
+                                                <span style="color:var(--muted-foreground);padding-left:1.375rem;">@s.StartTime–@s.EndTime</span>
+                                                <span style="color:var(--muted-foreground);padding-left:1.375rem;">@s.Location</span>
+                                                <div style="display:flex;gap:0.2rem;padding-left:1.375rem;margin-top:0.05rem;">
+                                                    <button type="button" @onclick='() => OpenEditShift(day, s)'
+                                                            style="padding:0.075rem 0.3rem;border:1px solid var(--border);border-radius:0.2rem;background:transparent;font-size:0.6rem;font-weight:600;cursor:pointer;color:var(--muted-foreground);">Edit</button>
+                                                    <button type="button" @onclick='() => _ = DeleteShiftAsync(s.Id)'
+                                                            style="padding:0.075rem 0.3rem;border:1px solid hsl(7 53% 55% / 0.4);border-radius:0.2rem;background:transparent;font-size:0.6rem;font-weight:600;cursor:pointer;color:hsl(7 53% 38%);">✕</button>
+                                                </div>
+                                            </div>
+                                        }
+                                    }
+
+                                    <button type="button" @onclick='() => OpenAddShift(day)'
+                                            style="margin-top:auto;padding:0.2rem 0;border:1px dashed hsl(var(--border) / 0.6);border-radius:0.35rem;background:transparent;font-size:0.65rem;color:var(--muted-foreground);cursor:pointer;width:100%;text-align:center;">+ Add</button>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+
+    </div>
+</div>
+
+<!-- ── Shift edit side panel ──────────────────────────────────────────────── -->
+@if (_showEditPanel)
+{
+    <div style="position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.15);" @onclick="CloseEditPanel"></div>
+    <div style="position:fixed;top:0;right:0;bottom:0;z-index:201;width:22rem;max-width:calc(100vw - 2rem);background:var(--card);border-left:1px solid var(--border);box-shadow:-4px 0 32px rgba(0,0,0,0.1);display:flex;flex-direction:column;" @onclick:stopPropagation="true">
+
+        <!-- Panel header -->
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;padding:1.25rem;border-bottom:1px solid var(--border);">
+            <div>
+                <h3 style="font-size:1rem;font-weight:700;margin:0;color:var(--foreground);">@(_editingShift == null ? "Add Shift" : "Edit Shift")</h3>
+                <p style="font-size:0.8rem;color:var(--muted-foreground);margin:0.15rem 0 0;">@(new DateTime(_year, _month, _editDay).ToString("dddd, d MMMM yyyy"))</p>
+            </div>
+            <button type="button" @onclick="CloseEditPanel"
+                    style="width:2rem;height:2rem;display:flex;align-items:center;justify-content:center;border:none;background:transparent;cursor:pointer;border-radius:0.375rem;color:var(--muted-foreground);flex:none;margin-top:-0.125rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+
+        <!-- Live-edit inline warning -->
+        @if (Status == ScheduleStatus.Published)
+        {
+            <div style="margin:0.75rem 1.25rem 0;padding:0.5rem 0.75rem;background:hsl(38 62% 52% / 0.1);border:1px solid hsl(38 62% 52% / 0.28);border-radius:0.5rem;font-size:0.775rem;color:hsl(38 55% 24%);display:flex;align-items:flex-start;gap:0.4rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:0.1rem;"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <span>Live schedule — changes take effect immediately.</span>
+            </div>
+        }
+
+        <!-- Form -->
+        <div style="flex:1;overflow-y:auto;padding:1rem 1.25rem;display:flex;flex-direction:column;gap:0.875rem;">
+
+            <div style="display:flex;flex-direction:column;gap:0.3rem;">
+                <label style="font-size:0.8125rem;font-weight:600;color:var(--foreground);">Worker</label>
+                <select @bind="_editWorker" style="@FieldSelect">
+                    @if (_data?.Workers != null)
+                    {
+                        @foreach (var w in _data.Workers)
+                        {
+                            <option value="@w">@w</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                <div style="display:flex;flex-direction:column;gap:0.3rem;">
+                    <label style="font-size:0.8125rem;font-weight:600;color:var(--foreground);">Start</label>
+                    <input type="text" @bind="_editStart" @bind:event="oninput" placeholder="09:00" style="@FieldInput" />
+                </div>
+                <div style="display:flex;flex-direction:column;gap:0.3rem;">
+                    <label style="font-size:0.8125rem;font-weight:600;color:var(--foreground);">End</label>
+                    <input type="text" @bind="_editEnd" @bind:event="oninput" placeholder="17:00" style="@FieldInput" />
+                </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:0.3rem;">
+                <label style="font-size:0.8125rem;font-weight:600;color:var(--foreground);">Location</label>
+                <select @bind="_editLocation" style="@FieldSelect">
+                    @if (_data?.Locations != null)
+                    {
+                        @foreach (var loc in _data.Locations)
+                        {
+                            <option value="@loc">@loc</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:0.3rem;">
+                <label style="font-size:0.8125rem;font-weight:600;color:var(--foreground);">Role</label>
+                <input type="text" @bind="_editRole" @bind:event="oninput" placeholder="e.g. Barista" style="@FieldInput" />
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:0.3rem;">
+                <label style="font-size:0.8125rem;font-weight:600;color:var(--foreground);">Note <span style="font-weight:400;color:var(--muted-foreground);">(optional)</span></label>
+                <input type="text" @bind="_editNote" @bind:event="oninput" placeholder="Any notes for the worker" style="@FieldInput" />
+            </div>
+        </div>
+
+        <!-- Panel footer -->
+        <div style="padding:1rem 1.25rem;border-top:1px solid var(--border);display:flex;gap:0.5rem;">
+            <button type="button" @onclick="CloseEditPanel"
+                    style="flex:1;height:2.5rem;border:1.5px solid var(--border);border-radius:0.625rem;background:transparent;font-size:0.875rem;font-weight:600;cursor:pointer;color:var(--foreground);">Cancel</button>
+            <button type="button" @onclick="SaveShiftAsync" disabled="@_savingShift"
+                    style="flex:2;height:2.5rem;border:none;border-radius:0.625rem;background:var(--primary);color:var(--primary-foreground);font-size:0.875rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:0.4rem;opacity:@(_savingShift ? "0.65" : "1");">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                @(_savingShift ? "Saving…" : "Save Shift")
+            </button>
+        </div>
+    </div>
+}
+
+<!-- ── Publish modal ───────────────────────────────────────────────────────── -->
+@if (_showPublishModal)
+{
+    <div style="position:fixed;inset:0;z-index:1300;background:rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;" @onclick='() => _showPublishModal = false'>
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:1rem;box-shadow:0 12px 48px rgba(0,0,0,0.22);padding:1.75rem;width:25rem;max-width:calc(100vw - 2rem);display:flex;flex-direction:column;gap:1.25rem;" @onclick:stopPropagation="true">
+            <div style="width:3rem;height:3rem;border-radius:0.75rem;background:hsl(164 25% 48% / 0.1);display:flex;align-items:center;justify-content:center;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="hsl(164 25% 40%)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <div>
+                <p style="font-size:1rem;font-weight:700;margin:0 0 0.5rem;color:var(--foreground);">Publish schedule for @MonthLabel?</p>
+                <p style="font-size:0.8375rem;color:var(--muted-foreground);margin:0;line-height:1.6;">Workers will see this schedule as soon as you confirm. You can still edit individual shifts after publishing — changes go live immediately.</p>
+            </div>
+            <div style="display:flex;gap:0.625rem;">
+                <button type="button" @onclick='() => _showPublishModal = false'
+                        style="flex:1;padding:0.5625rem 0;border:1.5px solid var(--border);border-radius:0.5rem;background:transparent;font-size:0.875rem;font-weight:600;cursor:pointer;color:var(--foreground);">Cancel</button>
+                <button type="button" @onclick="PublishAsync"
+                        style="flex:2;padding:0.5625rem 0;border:none;border-radius:0.5rem;background:hsl(164 25% 44%);color:white;font-size:0.875rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:0.4rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    Publish →
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ── Regenerate modal ────────────────────────────────────────────────────── -->
+@if (_showRegenModal)
+{
+    <div style="position:fixed;inset:0;z-index:1300;background:rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;" @onclick='() => _showRegenModal = false'>
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:1rem;box-shadow:0 12px 48px rgba(0,0,0,0.22);padding:1.75rem;width:25rem;max-width:calc(100vw - 2rem);display:flex;flex-direction:column;gap:1.25rem;" @onclick:stopPropagation="true">
+            <div style="width:3rem;height:3rem;border-radius:0.75rem;background:hsl(38 62% 52% / 0.1);display:flex;align-items:center;justify-content:center;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="hsl(38 55% 35%)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+            </div>
+            <div>
+                @if (Status == ScheduleStatus.Draft)
+                {
+                    <p style="font-size:1rem;font-weight:700;margin:0 0 0.5rem;color:var(--foreground);">Replace current draft?</p>
+                    <p style="font-size:0.8375rem;color:var(--muted-foreground);margin:0;line-height:1.6;">All manual edits to the current draft will be permanently lost and replaced with a freshly generated schedule.</p>
+                }
+                else
+                {
+                    <p style="font-size:1rem;font-weight:700;margin:0 0 0.5rem;color:var(--foreground);">Generate a new draft?</p>
+                    <p style="font-size:0.8375rem;color:var(--muted-foreground);margin:0;line-height:1.6;">The current live schedule stays visible to workers until you publish the replacement.</p>
+                }
+            </div>
+            <div style="display:flex;gap:0.625rem;">
+                <button type="button" @onclick='() => _showRegenModal = false'
+                        style="flex:1;padding:0.5625rem 0;border:1.5px solid var(--border);border-radius:0.5rem;background:transparent;font-size:0.875rem;font-weight:600;cursor:pointer;color:var(--foreground);">Cancel</button>
+                <button type="button" @onclick="GenerateAsync"
+                        style="flex:2;padding:0.5625rem 0;border:none;border-radius:0.5rem;background:hsl(38 55% 46%);color:white;font-size:0.875rem;font-weight:600;cursor:pointer;">
+                    @(Status == ScheduleStatus.Draft ? "Regenerate" : "Generate Draft")
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ── Discard modal ───────────────────────────────────────────────────────── -->
+@if (_showDiscardModal)
+{
+    <div style="position:fixed;inset:0;z-index:1300;background:rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;" @onclick='() => _showDiscardModal = false'>
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:1rem;box-shadow:0 12px 48px rgba(0,0,0,0.22);padding:1.75rem;width:24rem;max-width:calc(100vw - 2rem);display:flex;flex-direction:column;gap:1.25rem;" @onclick:stopPropagation="true">
+            <div style="width:3rem;height:3rem;border-radius:0.75rem;background:hsl(7 53% 55% / 0.1);display:flex;align-items:center;justify-content:center;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="hsl(7 53% 45%)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            </div>
+            <div>
+                <p style="font-size:1rem;font-weight:700;margin:0 0 0.5rem;color:var(--foreground);">Delete this draft?</p>
+                <p style="font-size:0.8375rem;color:var(--muted-foreground);margin:0;line-height:1.6;">All generated shifts for @MonthLabel will be permanently removed. This cannot be undone.</p>
+            </div>
+            <div style="display:flex;gap:0.625rem;">
+                <button type="button" @onclick='() => _showDiscardModal = false'
+                        style="flex:1;padding:0.5625rem 0;border:1.5px solid var(--border);border-radius:0.5rem;background:transparent;font-size:0.875rem;font-weight:600;cursor:pointer;color:var(--foreground);">Cancel</button>
+                <button type="button" @onclick="DiscardAsync"
+                        style="flex:2;padding:0.5625rem 0;border:none;border-radius:0.5rem;background:hsl(7 53% 50%);color:white;font-size:0.875rem;font-weight:600;cursor:pointer;">Delete Draft</button>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ── Toast ───────────────────────────────────────────────────────────────── -->
+@if (_toastVisible)
+{
+    <div style="position:fixed;bottom:1.5rem;right:1.5rem;z-index:1400;padding:0.75rem 1.25rem;border-radius:0.625rem;font-size:0.8125rem;font-weight:500;color:white;box-shadow:0 4px 16px rgba(0,0,0,0.14);display:flex;align-items:center;gap:0.5rem;background:@(_toastType == "success" ? "hsl(164 25% 44%)" : "hsl(7 53% 50%)");">
+        @if (_toastType == "success")
+        {
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        }
+        else
+        {
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        }
+        @_toastMsg
+    </div>
+}
+
+@code {
+    // ── Style constants ──────────────────────────────────────────────────────
+    private const string PrimaryBtn    = "display:flex;align-items:center;gap:0.5rem;padding:0.5rem 1.25rem;border:none;border-radius:0.625rem;background:var(--primary);color:var(--primary-foreground);font-size:0.875rem;font-weight:600;cursor:pointer;box-shadow:var(--shadow-soft);";
+    private const string GhostBtn      = "display:flex;align-items:center;gap:0.5rem;padding:0.5rem 1.25rem;border:1.5px solid var(--border);border-radius:0.625rem;background:transparent;font-size:0.875rem;font-weight:600;cursor:pointer;color:var(--foreground);";
+    private const string DangerGhostBtn = "display:flex;align-items:center;gap:0.5rem;padding:0.5rem 1.25rem;border:1.5px solid hsl(7 53% 55% / 0.45);border-radius:0.625rem;background:transparent;font-size:0.875rem;font-weight:600;cursor:pointer;color:hsl(7 53% 38%);";
+    private const string FieldInput    = "height:2.5rem;border:1px solid var(--border);border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;font-family:inherit;background:var(--card);color:var(--foreground);outline:none;width:100%;box-sizing:border-box;";
+    private const string FieldSelect   = "height:2.5rem;border:1px solid var(--border);border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;font-family:inherit;background:var(--card);color:var(--foreground);outline:none;width:100%;";
+
+    // ── Data ─────────────────────────────────────────────────────────────────
+    private AdminScheduleData? _data;
+    private int _year  = DateTime.Now.Year;
+    private int _month = DateTime.Now.Month;
+
+    // ── Loading states ────────────────────────────────────────────────────────
+    private bool _loading;
+    private bool _generating;
+    private bool _publishing;
+    private bool _savingShift;
+
+    // ── Modal visibility ──────────────────────────────────────────────────────
+    private bool _showPublishModal;
+    private bool _showRegenModal;
+    private bool _showDiscardModal;
+
+    // ── Edit panel ────────────────────────────────────────────────────────────
+    private bool       _showEditPanel;
+    private AdminShift? _editingShift;
+    private int        _editDay;
+    private string     _editWorker   = "";
+    private string     _editStart    = "";
+    private string     _editEnd      = "";
+    private string     _editLocation = "";
+    private string     _editRole     = "";
+    private string     _editNote     = "";
+
+    // ── Toast ─────────────────────────────────────────────────────────────────
+    private bool   _toastVisible;
+    private string _toastMsg  = "";
+    private string _toastType = "success";
+    private System.Threading.Timer? _toastTimer;
+
+    // ── Derived ───────────────────────────────────────────────────────────────
+    private ScheduleStatus Status      => _data?.Schedule?.Status ?? ScheduleStatus.None;
+    private bool           HasSchedule => _data?.Schedule != null;
+
+    private static readonly string[] MonthNames =
+        ["January","February","March","April","May","June",
+         "July","August","September","October","November","December"];
+    private string MonthLabel => $"{MonthNames[_month - 1]} {_year}";
+
+    private int FirstDayOffset
+    {
+        get
+        {
+            var dow = (int)new DateTime(_year, _month, 1).DayOfWeek;
+            return dow == 0 ? 6 : dow - 1;
+        }
+    }
+    private int DaysInMonth => DateTime.DaysInMonth(_year, _month);
+    private AdminDayData? DayData(int day) => _data?.Days.FirstOrDefault(d => d.DayNumber == day);
+
+    // ── Lifecycle ─────────────────────────────────────────────────────────────
+    protected override async Task OnInitializedAsync()
+    {
+        if (!RoleService.IsAdmin)
+        {
+            Nav.NavigateTo("/home");
+            return;
+        }
+        await LoadAsync();
+    }
+
+    // ── Data loading ──────────────────────────────────────────────────────────
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try   { _data = await AdminScheduleClient.GetScheduleAsync(_year, _month); }
+        finally { _loading = false; }
+    }
+
+    private async Task PrevMonth()
+    {
+        if (_month == 1) { _month = 12; _year--; } else _month--;
+        await LoadAsync();
+    }
+
+    private async Task NextMonth()
+    {
+        if (_month == 12) { _month = 1; _year++; } else _month++;
+        await LoadAsync();
+    }
+
+    // ── Generate ─────────────────────────────────────────────────────────────
+    private void OnGenerateClick()
+    {
+        if (Status == ScheduleStatus.None)
+            _ = GenerateAsync();
+        else
+            _showRegenModal = true;
+    }
+
+    private async Task GenerateAsync()
+    {
+        _generating    = true;
+        _showRegenModal = false;
+        try
+        {
+            _data = await AdminScheduleClient.GenerateScheduleAsync(_year, _month);
+            ShowToast($"Draft schedule generated for {MonthLabel}");
+        }
+        catch { ShowToast("Generation failed. Please try again.", "error"); }
+        finally { _generating = false; }
+    }
+
+    // ── Publish ───────────────────────────────────────────────────────────────
+    private async Task PublishAsync()
+    {
+        if (_data?.Schedule == null) return;
+        _publishing       = true;
+        _showPublishModal = false;
+        try
+        {
+            _data = await AdminScheduleClient.PublishScheduleAsync(_data.Schedule.Id);
+            ShowToast($"Schedule published — workers can now see it");
+        }
+        catch { ShowToast("Publish failed. Please try again.", "error"); }
+        finally { _publishing = false; }
+    }
+
+    // ── Discard draft ─────────────────────────────────────────────────────────
+    private async Task DiscardAsync()
+    {
+        if (_data?.Schedule == null) return;
+        _showDiscardModal = false;
+        try
+        {
+            _data = await AdminScheduleClient.DiscardDraftAsync(_data.Schedule.Id);
+            ShowToast("Draft deleted");
+        }
+        catch { ShowToast("Failed to discard. Please try again.", "error"); }
+    }
+
+    // ── Edit panel ────────────────────────────────────────────────────────────
+    private void OpenAddShift(int day)
+    {
+        _editDay      = day;
+        _editingShift = null;
+        _editWorker   = _data?.Workers.FirstOrDefault() ?? "";
+        _editStart    = "09:00";
+        _editEnd      = "17:00";
+        _editLocation = _data?.Locations.FirstOrDefault() ?? "";
+        _editRole     = "";
+        _editNote     = "";
+        _showEditPanel = true;
+    }
+
+    private void OpenEditShift(int day, AdminShift shift)
+    {
+        _editDay      = day;
+        _editingShift = shift;
+        _editWorker   = shift.EmployeeName;
+        _editStart    = shift.StartTime;
+        _editEnd      = shift.EndTime;
+        _editLocation = shift.Location;
+        _editRole     = shift.Role;
+        _editNote     = "";
+        _showEditPanel = true;
+    }
+
+    private void CloseEditPanel() => _showEditPanel = false;
+
+    private async Task SaveShiftAsync()
+    {
+        if (_data?.Schedule == null) return;
+        _savingShift = true;
+        try
+        {
+            var edit = new AdminShiftEdit(
+                _editingShift?.Id, _editWorker, _editDay,
+                _editStart, _editEnd, _editLocation, _editRole, _editNote);
+            _data = await AdminScheduleClient.SaveShiftAsync(_data.Schedule.Id, edit);
+            _showEditPanel = false;
+            ShowToast(_editingShift == null ? "Shift added" : "Shift updated");
+        }
+        catch { ShowToast("Failed to save shift.", "error"); }
+        finally { _savingShift = false; }
+    }
+
+    private async Task DeleteShiftAsync(int shiftId)
+    {
+        if (_data?.Schedule == null) return;
+        try
+        {
+            _data = await AdminScheduleClient.DeleteShiftAsync(_data.Schedule.Id, shiftId);
+            ShowToast("Shift removed");
+        }
+        catch { ShowToast("Failed to remove shift.", "error"); }
+    }
+
+    // ── Toast ─────────────────────────────────────────────────────────────────
+    private void ShowToast(string msg, string type = "success")
+    {
+        _toastMsg     = msg;
+        _toastType    = type;
+        _toastVisible = true;
+        _toastTimer?.Dispose();
+        _toastTimer = new System.Threading.Timer(_ =>
+        {
+            _toastVisible = false;
+            InvokeAsync(StateHasChanged);
+        }, null, 3000, System.Threading.Timeout.Infinite);
+    }
+
+    public void Dispose() => _toastTimer?.Dispose();
+}

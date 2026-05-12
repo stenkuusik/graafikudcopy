@@ -1,0 +1,352 @@
+@inject NavigationManager Navigation
+@inject Frontend.Web.Services.RoleService RoleService
+@inject Frontend.Web.Services.WorkerNotificationService WorkerNotificationService
+@inject Frontend.Web.Services.ToastService ToastService
+@implements IDisposable
+
+<header class="top-nav">
+    <nav class="nav-links">
+        <NavLink href="/worker-home" class="nav-link" ActiveClass="nav-link-active">
+            <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+            </svg>
+            <span>Shifts</span>
+        </NavLink>
+        <NavLink href="/worker-free-shifts" class="nav-link" ActiveClass="nav-link-active" style="position:relative;">
+            <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <span>Free Shifts</span>
+            @if (WorkerNotificationService.OpenSosShiftCount > 0)
+            {
+                <span style="position:absolute;top:0.1rem;right:-0.2rem;background:hsl(7 53% 31%);color:white;font-size:0.6rem;font-weight:700;min-width:1rem;height:1rem;border-radius:999px;display:flex;align-items:center;justify-content:center;line-height:1;padding:0 0.2rem;">@WorkerNotificationService.OpenSosShiftCount</span>
+            }
+        </NavLink>
+        <NavLink href="/worker-salary" class="nav-link" ActiveClass="nav-link-active">
+            <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+            <span>Salary</span>
+        </NavLink>
+        <NavLink href="/worker-analysis" class="nav-link" ActiveClass="nav-link-active">
+            <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>
+            </svg>
+            <span>Analysis</span>
+        </NavLink>
+    </nav>
+
+    <div class="nav-right">
+        <div style="position:relative;">
+            <button type="button" class="nav-icon-btn" title="Notifications" style="position:relative;" @onclick="TogglePanel">
+                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+                </svg>
+                @if (WorkerNotificationService.UnreadCount > 0)
+                {
+                    <span style="position:absolute;top:-2px;right:-2px;background:hsl(7 53% 31%);color:white;font-size:0.6rem;font-weight:700;min-width:1rem;height:1rem;border-radius:999px;display:flex;align-items:center;justify-content:center;line-height:1;padding:0 0.15rem;">@(WorkerNotificationService.UnreadCount > 9 ? "9+" : WorkerNotificationService.UnreadCount.ToString())</span>
+                }
+            </button>
+
+            @if (_panelOpen)
+            {
+                <div style="position:fixed;inset:0;z-index:90;" @onclick="ClosePanel"></div>
+
+                <div style="position:absolute;top:calc(100% + 0.5rem);right:0;width:27rem;background:var(--card);border:1px solid var(--border);border-radius:1rem;box-shadow:0 8px 32px rgba(0,0,0,0.14);z-index:91;overflow:hidden;">
+                    <div style="display:flex;align-items:center;gap:0.5rem;padding:0.875rem 1rem 0.75rem;border-bottom:1px solid var(--border);">
+                        <span style="font-size:0.9375rem;font-weight:700;color:var(--foreground);flex:1;">Notifications</span>
+                        @if (WorkerNotificationService.UnreadCount > 0)
+                        {
+                            <span style="font-size:0.65rem;font-weight:700;padding:0.1rem 0.5rem;border-radius:999px;background:hsl(7 53% 31%);color:white;">@WorkerNotificationService.UnreadCount new</span>
+                        }
+                        <button type="button" @onclick="MarkAllRead"
+                                style="font-size:0.75rem;font-weight:600;color:var(--muted-foreground);background:none;border:none;cursor:pointer;padding:0;">
+                            Mark all read
+                        </button>
+                    </div>
+
+                    <div style="max-height:30rem;overflow-y:auto;">
+                        @if (!WorkerNotificationService.Deadlines.Any() && !WorkerNotificationService.SosRequests.Any() && !WorkerNotificationService.ShiftSwaps.Any())
+                        {
+                            <div style="padding:2rem 1rem;text-align:center;">
+                                <p style="font-size:0.8125rem;color:var(--muted-foreground);margin:0;font-weight:500;">All caught up — no pending items</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <div style="padding:0.4rem 1rem 0.3rem;background:hsl(102 14% 97%);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:0.4rem;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--muted-foreground)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                <span style="font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted-foreground);">Deadlines</span>
+                            </div>
+                            @foreach (var deadline in WorkerNotificationService.Deadlines)
+                            {
+                                var isUrgent = deadline.IsUrgent;
+                                var dlBg = isUrgent ? "hsl(38 62% 52% / 0.08)" : "transparent";
+                                var dlIcon = isUrgent ? "hsl(38 55% 35%)" : "hsl(220 14% 50%)";
+                                var dlText = isUrgent ? "hsl(38 55% 30%)" : "var(--foreground)";
+                                var dlSub = isUrgent ? "hsl(38 45% 40%)" : "var(--muted-foreground)";
+                                <button type="button" @onclick='() => OpenDeadline(deadline.Id)'
+                                        style="display:flex;align-items:flex-start;gap:0.75rem;padding:0.7rem 1rem;border-bottom:1px solid hsl(var(--border)/0.5);background:@dlBg;border:none;width:100%;cursor:pointer;text-align:left;">
+                                    <div style="width:1.75rem;height:1.75rem;border-radius:0.4rem;background:@(isUrgent ? "hsl(38 62% 52% / 0.15)" : "hsl(220 14% 92%)");display:flex;align-items:center;justify-content:center;flex:none;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="@dlIcon" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                    </div>
+                                    <div style="flex:1;min-width:0;">
+                                        <p style="font-size:0.8rem;font-weight:600;margin:0;color:@dlText;">@deadline.Title</p>
+                                        <p style="font-size:0.725rem;margin:0.15rem 0 0;color:@dlSub;">@deadline.Detail</p>
+                                    </div>
+                                    @if (isUrgent)
+                                    {
+                                        <span style="font-size:0.6rem;font-weight:700;padding:0.1rem 0.35rem;border-radius:999px;background:hsl(38 62% 52% / 0.2);color:hsl(38 55% 28%);flex:none;align-self:flex-start;white-space:nowrap;">URGENT</span>
+                                    }
+                                </button>
+                            }
+
+                            <div style="border-bottom:1px solid var(--border);">
+                                <button type="button" @onclick='() => ToggleSection("sos")'
+                                        style="display:flex;align-items:center;width:100%;padding:0.4rem 1rem 0.3rem;background:hsl(102 14% 97%);border:none;cursor:pointer;text-align:left;gap:0.4rem;">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--muted-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                                    <span style="font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted-foreground);flex:1;">SOS Shift Requests</span>
+                                    <span style="font-size:0.65rem;font-weight:700;padding:0.1rem 0.4rem;border-radius:999px;background:@(WorkerNotificationService.SosRequests.Count > 0 ? "hsl(7 53% 31%)" : "hsl(102 14% 82%)");color:@(WorkerNotificationService.SosRequests.Count > 0 ? "white" : "hsl(220 14% 50%)");">@WorkerNotificationService.SosRequests.Count</span>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--muted-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.15s;transform:@(_expandedSections.Contains("sos") ? "rotate(180deg)" : "rotate(0deg)");"><polyline points="6 9 12 15 18 9"/></svg>
+                                </button>
+                                @if (_expandedSections.Contains("sos"))
+                                {
+                                    @foreach (var sos in WorkerNotificationService.SosRequests)
+                                    {
+                                        var isUnread = WorkerNotificationService.IsUnread(SosKey(sos.Id));
+                                        <div style="padding:0.7rem 1rem;border-top:1px solid hsl(var(--border)/0.5);background:transparent;">
+                                            <div style="display:flex;align-items:flex-start;gap:0.625rem;margin-bottom:0.55rem;">
+                                                <div style="width:2rem;height:2rem;border-radius:999px;background:hsl(0 72% 50% / 0.10);color:hsl(0 65% 34%);font-size:0.62rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none;border:1px solid hsl(0 72% 50% / 0.16);box-shadow:inset 0 1px 0 rgba(255,255,255,0.65);">@sos.WorkerInitials</div>
+                                                <div style="flex:1;min-width:0;">
+                                                    <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.18rem;">
+                                                        <span style="font-size:0.58rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:hsl(0 65% 40%);">Urgent SOS</span>
+                                                        <span style="font-size:0.56rem;font-weight:800;padding:0.1rem 0.38rem;border-radius:999px;background:hsl(0 72% 50%);color:white;letter-spacing:0.04em;box-shadow:0 3px 10px rgba(214,45,32,0.18);">Needs response</span>
+                                                    </div>
+                                                    <button type="button" @onclick='() => OpenSosRequest(sos)' style="background:none;border:none;padding:0;cursor:pointer;text-align:left;display:grid;gap:0.14rem;">
+                                                        <p style="font-size:0.8rem;font-weight:@(isUnread ? "750" : "600");margin:0;color:hsl(8 34% 20%);line-height:1.25;">@sos.ManagerName needs coverage for @sos.WorkerName</p>
+                                                        <p style="font-size:0.71rem;color:var(--muted-foreground);margin:0;line-height:1.4;">@sos.DayLabel · @sos.Time · @sos.Location</p>
+                                                        <span style="font-size:0.68rem;font-weight:700;color:hsl(0 65% 40%);display:inline-flex;align-items:center;gap:0.28rem;">
+                                                            Review in Free Shifts
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                                                        </span>
+                                                    </button>
+                                                </div>
+                                                @if (isUnread) { <span style="width:0.45rem;height:0.45rem;border-radius:999px;background:hsl(7 53% 31%);display:block;flex:none;"></span> }
+                                            </div>
+                                            <div style="display:flex;gap:0.45rem;">
+                                                <button type="button" @onclick='() => RejectSos(sos)'
+                                                        style="flex:1;padding:0.34rem 0;border:1.5px solid hsl(7 53% 55%);border-radius:0.5rem;background:white;color:hsl(7 53% 31%);font-size:0.74rem;font-weight:700;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,0.8) inset;">Reject</button>
+                                                <button type="button" @onclick='() => ConfirmSos(sos)'
+                                                        style="flex:2;padding:0.34rem 0;border:none;border-radius:0.5rem;background:linear-gradient(180deg,hsl(0 76% 54%),hsl(0 72% 49%));color:white;font-size:0.74rem;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:0.3rem;box-shadow:0 8px 18px rgba(214,45,32,0.16);">Cover SOS Shift</button>
+                                            </div>
+                                        </div>
+                                    }
+                                }
+                            </div>
+
+                            <div style="border-bottom:1px solid var(--border);">
+                                <button type="button" @onclick='() => ToggleSection("swaps")'
+                                        style="display:flex;align-items:center;width:100%;padding:0.4rem 1rem 0.3rem;background:hsl(102 14% 97%);border:none;cursor:pointer;text-align:left;gap:0.4rem;">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--muted-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                                    <span style="font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted-foreground);flex:1;">Shift Swaps</span>
+                                    <span style="font-size:0.65rem;font-weight:700;padding:0.1rem 0.4rem;border-radius:999px;background:@(WorkerNotificationService.ShiftSwaps.Count > 0 ? "hsl(7 53% 31%)" : "hsl(102 14% 82%)");color:@(WorkerNotificationService.ShiftSwaps.Count > 0 ? "white" : "hsl(220 14% 50%)");">@WorkerNotificationService.ShiftSwaps.Count</span>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--muted-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.15s;transform:@(_expandedSections.Contains("swaps") ? "rotate(180deg)" : "rotate(0deg)");"><polyline points="6 9 12 15 18 9"/></svg>
+                                </button>
+                                @if (_expandedSections.Contains("swaps"))
+                                {
+                                    @foreach (var swap in WorkerNotificationService.ShiftSwaps)
+                                    {
+                                        var isUnread = WorkerNotificationService.IsUnread(SwapKey(swap.Id));
+                                        var swapBg = isUnread ? "hsl(102 14% 96% / 0.5)" : "transparent";
+                                        var swapFw = isUnread ? "700" : "500";
+                                        <div style="padding:0.7rem 1rem;border-top:1px solid hsl(var(--border)/0.5);background:@swapBg;">
+                                            <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.4rem;">
+                                                <div style="display:flex;align-items:center;flex:none;position:relative;width:2.75rem;height:2rem;">
+                                                    <div style="width:1.875rem;height:1.875rem;border-radius:999px;background:hsl(133 18% 72%);color:hsl(201 20% 18%);font-size:0.6rem;font-weight:700;display:flex;align-items:center;justify-content:center;position:absolute;left:0;z-index:1;border:2px solid var(--card);">@GetInitials(swap.Requester)</div>
+                                                    <div style="width:1.875rem;height:1.875rem;border-radius:999px;background:hsl(133 18% 72%);color:hsl(201 20% 18%);font-size:0.6rem;font-weight:700;display:flex;align-items:center;justify-content:center;position:absolute;left:0.875rem;border:2px solid var(--card);">VK</div>
+                                                </div>
+                                                <div style="flex:1;min-width:0;">
+                                                    <p style="font-size:0.8rem;font-weight:@swapFw;margin:0;">@swap.Requester <span style="color:var(--muted-foreground);font-weight:400;">↔</span> Viktooria K.</p>
+                                                    <p style="font-size:0.72rem;color:var(--muted-foreground);margin:0.1rem 0 0;">@swap.RequestedOn</p>
+                                                </div>
+                                                @if (isUnread) { <span style="width:0.45rem;height:0.45rem;border-radius:999px;background:hsl(7 53% 31%);display:block;flex:none;"></span> }
+                                            </div>
+                                            <div style="font-size:0.72rem;color:var(--muted-foreground);margin-bottom:0.45rem;line-height:1.6;padding-left:0.125rem;">
+                                                <span style="font-weight:700;color:hsl(186 21% 32%);">A</span>&nbsp;@swap.ShiftA<br/>
+                                                <span style="font-weight:700;color:hsl(186 21% 32%);">B</span>&nbsp;@swap.ShiftB
+                                            </div>
+                                            <div style="display:flex;gap:0.4rem;">
+                                                <button type="button" @onclick='() => RejectSwap(swap)'
+                                                        style="flex:1;padding:0.3rem 0;border:1.5px solid hsl(7 53% 55%);border-radius:0.4rem;background:transparent;color:hsl(7 53% 31%);font-size:0.75rem;font-weight:600;cursor:pointer;">Reject</button>
+                                                <button type="button" @onclick='() => ConfirmSwap(swap)'
+                                                        style="flex:2;padding:0.3rem 0;border:none;border-radius:0.4rem;background:var(--primary);color:var(--primary-foreground);font-size:0.75rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:0.3rem;">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                                    Confirm
+                                                </button>
+                                            </div>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <button type="button" class="nav-icon-btn" title="Log out" @onclick='() => Navigation.NavigateTo("/my-businesses")'>
+            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+        </button>
+        <button type="button" class="nav-avatar-btn" @onclick='() => Navigation.NavigateTo("/worker-profile")' aria-label="Profile">
+            <span class="nav-avatar">VK</span>
+        </button>
+    </div>
+</header>
+
+@if (_confirmOpen)
+{
+    <div style="position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1200;display:flex;align-items:center;justify-content:center;padding:1rem;" @onclick="CloseConfirm">
+        <div @onclick:stopPropagation="true" style="background:var(--card);border-radius:0.9rem;padding:1rem;max-width:20rem;width:100%;box-shadow:var(--shadow-elevated);display:grid;gap:0.85rem;">
+            <div style="display:grid;gap:0.25rem;">
+                <h3 style="margin:0;font-size:0.95rem;font-weight:700;color:var(--foreground);">Are you sure?</h3>
+                <p style="margin:0;font-size:0.8rem;color:var(--muted-foreground);line-height:1.4;">@_confirmMessage</p>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:0.55rem;">
+                <button type="button" @onclick="CloseConfirm" style="padding:0.5rem 0.85rem;border-radius:0.7rem;border:1px solid var(--border);background:transparent;color:var(--foreground);font-weight:600;cursor:pointer;font-size:0.8rem;">Cancel</button>
+                <button type="button" @onclick="ExecuteConfirm" style="padding:0.5rem 0.85rem;border-radius:0.7rem;border:none;background:var(--primary);color:var(--primary-foreground);font-weight:700;cursor:pointer;font-size:0.8rem;">Yes, confirm</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private bool _panelOpen;
+    private bool _confirmOpen;
+    private string _confirmMessage = string.Empty;
+    private Func<Task>? _confirmAction;
+    private readonly HashSet<string> _expandedSections = ["sos", "swaps"];
+
+    protected override async Task OnInitializedAsync()
+    {
+        WorkerNotificationService.OnChanged += HandleNotificationsChanged;
+        await WorkerNotificationService.InitializeAsync();
+    }
+
+    private async Task TogglePanel()
+    {
+        _panelOpen = !_panelOpen;
+        if (_panelOpen)
+        {
+            await WorkerNotificationService.InitializeAsync(forceRefresh: true);
+        }
+    }
+
+    private void ClosePanel() => _panelOpen = false;
+
+    private void ToggleSection(string id)
+    {
+        if (!_expandedSections.Add(id))
+        {
+            _expandedSections.Remove(id);
+        }
+    }
+
+    private void MarkAllRead() => WorkerNotificationService.MarkAllRead();
+
+    private void OpenDeadline(string id)
+    {
+        WorkerNotificationService.MarkRead(id);
+        Navigation.NavigateTo("/worker-home");
+    }
+
+    private void OpenSosRequest(Frontend.Web.Services.WorkerNotificationService.WorkerSosNotification sos)
+    {
+        WorkerNotificationService.MarkRead(SosKey(sos.Id));
+        _panelOpen = false;
+        Navigation.NavigateTo("/worker-free-shifts");
+    }
+
+    private void ConfirmSwap(Frontend.Web.Services.WorkerNotificationService.WorkerSwapNotification swap)
+    {
+        RequestConfirmation(
+            $"Confirm the shift swap with {swap.Requester}?",
+            () =>
+            {
+                WorkerNotificationService.ConfirmSwap(swap.Id);
+                ToastService.ShowSuccess($"Shift swap with {swap.Requester} confirmed.");
+                return Task.CompletedTask;
+            });
+    }
+
+    private void RejectSwap(Frontend.Web.Services.WorkerNotificationService.WorkerSwapNotification swap)
+    {
+        WorkerNotificationService.RejectSwap(swap.Id);
+        ToastService.ShowError($"Shift swap with {swap.Requester} rejected.");
+    }
+
+    private void ConfirmSos(Frontend.Web.Services.WorkerNotificationService.WorkerSosNotification sos)
+    {
+        RequestConfirmation(
+            $"Confirm that you want to cover the SOS shift on {sos.DayLabel} at {sos.Location}?",
+            () =>
+            {
+                WorkerNotificationService.ConfirmSos(sos.Id);
+                ToastService.ShowSuccess($"SOS coverage for {sos.DayLabel} at {sos.Location} confirmed.");
+                return Task.CompletedTask;
+            });
+    }
+
+    private void RejectSos(Frontend.Web.Services.WorkerNotificationService.WorkerSosNotification sos)
+    {
+        WorkerNotificationService.RejectSos(sos.Id);
+        ToastService.ShowError($"SOS coverage request for {sos.DayLabel} declined.");
+    }
+
+    private static string GetInitials(string fullName)
+    {
+        var parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length switch
+        {
+            0 => "?",
+            1 => parts[0][..1].ToUpperInvariant(),
+            _ => string.Concat(parts[0][0], parts[1][0]).ToUpperInvariant()
+        };
+    }
+
+    private static string SwapKey(int id) => $"swap-{id}";
+
+    private static string SosKey(int id) => $"sos-{id}";
+
+    private void HandleNotificationsChanged() => InvokeAsync(StateHasChanged);
+
+    private void RequestConfirmation(string message, Func<Task> action)
+    {
+        _confirmMessage = message;
+        _confirmAction = action;
+        _confirmOpen = true;
+    }
+
+    private void CloseConfirm()
+    {
+        _confirmOpen = false;
+        _confirmMessage = string.Empty;
+        _confirmAction = null;
+    }
+
+    private async Task ExecuteConfirm()
+    {
+        var action = _confirmAction;
+        CloseConfirm();
+        if (action is not null)
+        {
+            await action();
+        }
+    }
+
+    public void Dispose()
+    {
+        WorkerNotificationService.OnChanged -= HandleNotificationsChanged;
+    }
+}

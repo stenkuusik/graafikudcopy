@@ -1,0 +1,557 @@
+@page "/register-company"
+@inject ICompanyClient CompanyClient
+@inject NavigationManager Navigation
+
+<PageTitle>Register Company</PageTitle>
+
+<div style="min-height:100vh;background:var(--background);padding:2.5rem 1rem;">
+    <div style="max-width:44rem;margin:0 auto;display:grid;gap:2.5rem;">
+
+        <!-- ── Step indicator ── -->
+        <div style="display:flex;align-items:flex-start;justify-content:center;">
+            @for (var i = 0; i < _stepLabels.Length; i++)
+            {
+                var idx    = i;
+                var isDone  = _step > idx + 1;
+                var isActive = _step == idx + 1;
+                if (idx > 0)
+                {
+                    <div style="height:1px;width:4rem;margin-top:1.2rem;flex:none;background:@(isDone ? "hsl(123 20% 60%)" : "hsl(0 0% 84%)");" ></div>
+                }
+                <div style="display:flex;flex-direction:column;align-items:center;gap:0.4rem;min-width:3.5rem;">
+                    <div style="width:2.5rem;height:2.5rem;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:0.875rem;font-weight:600;
+                        background:@(isActive ? "hsl(123 20% 40%)" : isDone ? "hsl(123 20% 88%)" : "hsl(0 0% 90%)");
+                        color:@(isActive ? "white" : isDone ? "hsl(164 19% 40%)" : "hsl(0 0% 52%)");">
+                        @if (isDone)
+                        {
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        }
+                        else { <span>@(idx + 1)</span> }
+                    </div>
+                    <span style="font-size:0.75rem;@(isActive ? "font-weight:700;color:var(--foreground);" : "color:var(--muted-foreground);")">@_stepLabels[idx]</span>
+                </div>
+            }
+        </div>
+
+        <!-- ── Step card ── -->
+        <div style="background:var(--card);border:1px solid hsl(0 0% 88%);border-radius:0.875rem;padding:2rem 2rem 1.5rem;">
+
+            @if (_template is null)
+            {
+                <p style="color:var(--muted-foreground);">Loading...</p>
+            }
+            else if (_step == 1)
+            {
+                <h2 style="@_titleStyle">General</h2>
+                <div style="display:grid;gap:1.125rem;">
+
+                    <!-- Company name + Type -->
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="@_labelStyle">Company name *</label>
+                            <input type="text" @bind="_draft.Name" @bind:event="oninput"
+                                   placeholder="e.g. Sunny Café" style="@_inputStyle" />
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="@_labelStyle">Type *</label>
+                            @if (_typeCustom)
+                            {
+                                <input type="text" @bind="_draft.Type" @bind:event="oninput"
+                                       placeholder="e.g. Café" style="@_inputStyle" />
+                            }
+                            else
+                            {
+                                <select @bind="_draft.Type" style="@_selectStyle">
+                                    <option value="">Select type</option>
+                                    @foreach (var t in _template.CompanyTypes)
+                                    {
+                                        <option value="@t">@t</option>
+                                    }
+                                </select>
+                            }
+                            <span @onclick="() => _typeCustom = !_typeCustom"
+                                  style="font-size:0.75rem;color:hsl(123 20% 40%);cursor:pointer;user-select:none;">
+                                @(_typeCustom ? "← Back to list" : "Can't find a match? Type your own")
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Description -->
+                    <div style="display:grid;gap:0.375rem;">
+                        <label style="@_labelStyle">Description</label>
+                        <textarea @bind="_draft.Description" @bind:event="oninput"
+                                  placeholder="Brief description of the company..." rows="4"
+                                  style="border:1px solid hsl(0 0% 86%);border-radius:0.625rem;padding:0.625rem 0.875rem;font-size:0.9rem;font-family:inherit;outline:none;resize:none;color:var(--foreground);background:var(--card);width:100%;box-sizing:border-box;"></textarea>
+                    </div>
+
+                    <!-- Contact email + Phone -->
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="@_labelStyle">Contact email *</label>
+                            <input type="email" @bind="_draft.ContactEmail" @bind:event="oninput"
+                                   placeholder="info@company.com" style="@_inputStyle" />
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="@_labelStyle">Phone</label>
+                            <input type="text" @bind="_draft.Phone" @bind:event="oninput"
+                                   placeholder="+372 ..." style="@_inputStyle" />
+                        </div>
+                    </div>
+
+                    <!-- Currency + Timezone + Pay day -->
+                    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;">
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="@_labelStyle">Currency</label>
+                            <select @bind="_draft.Currency" style="@_selectStyle">
+                                @foreach (var c in _template.Currencies)
+                                {
+                                    <option value="@c">@c</option>
+                                }
+                            </select>
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="@_labelStyle">Timezone</label>
+                            <div style="display:flex;gap:0.5rem;align-items:center;">
+                                <select @bind="_draft.Timezone" style="flex:1;height:2.75rem;border:1px solid hsl(0 0% 86%);border-radius:0.625rem;padding:0 0.875rem;font-size:0.9rem;font-family:inherit;outline:none;color:var(--foreground);background:var(--card);">
+                                    @foreach (var tz in _template.TimeZones)
+                                    {
+                                        <option value="@tz">@tz</option>
+                                    }
+                                </select>
+                                <button type="button"
+                                        style="width:2.75rem;height:2.75rem;border:1px solid hsl(0 0% 86%);border-radius:0.625rem;background:var(--card);cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;color:var(--muted-foreground);">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="@_labelStyle">Pay day</label>
+                            <input type="number" min="1" max="31"
+                                   @bind="_draft.PayDay"
+                                   style="@_inputStyle" />
+                        </div>
+                    </div>
+                </div>
+            }
+            else if (_step == 2)
+            {
+                <h2 style="@_titleStyle">Address</h2>
+                <div style="display:grid;gap:1.125rem;">
+
+                    <!-- Country + County -->
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="@_labelStyle">Country</label>
+                            <input type="text" @bind="_draft.Country" @bind:event="oninput"
+                                   placeholder="Estonia" style="@_inputStyle" />
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="@_labelStyle">County</label>
+                            <input type="text" @bind="_draft.County" @bind:event="oninput"
+                                   placeholder="e.g. Harju County" style="@_inputStyle" />
+                        </div>
+                    </div>
+
+                    <!-- City + State/Region -->
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="@_labelStyle">City *</label>
+                            <input type="text" @bind="_draft.City" @bind:event="oninput"
+                                   placeholder="e.g. Tallinn" style="@_inputStyle" />
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="@_labelStyle">State / Region</label>
+                            <input type="text" @bind="_draft.StateRegion" @bind:event="oninput"
+                                   placeholder="" style="@_inputStyle" />
+                        </div>
+                    </div>
+
+                    <!-- Street + House no. + Apartment -->
+                    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;">
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="@_labelStyle">Street</label>
+                            <input type="text" @bind="_draft.Street" @bind:event="oninput"
+                                   placeholder="e.g. Main St" style="@_inputStyle" />
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="@_labelStyle">House no.</label>
+                            <input type="text" @bind="_draft.HouseNo" @bind:event="oninput"
+                                   placeholder="12" style="@_inputStyle" />
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="@_labelStyle">Apartment</label>
+                            <input type="text" @bind="_draft.Apartment" @bind:event="oninput"
+                                   placeholder="3A" style="@_inputStyle" />
+                        </div>
+                    </div>
+
+                    <!-- Postal code -->
+                    <div style="display:grid;gap:0.375rem;max-width:12rem;">
+                        <label style="@_labelStyle">Postal code</label>
+                        <input type="text" @bind="_draft.PostalCode" @bind:event="oninput"
+                               placeholder="10111" style="@_inputStyle" />
+                    </div>
+                </div>
+            }
+            else if (_step == 3)
+            {
+                <h2 style="@_titleStyle">Roles</h2>
+                <p style="margin:0 0 1.5rem;font-size:0.875rem;color:var(--muted-foreground);">Define the roles used in your company</p>
+
+                <div style="display:grid;gap:1.375rem;">
+
+                    <!-- Suggested roles -->
+                    @{
+                        var suggested = SuggestedRoles;
+                    }
+                    @if (suggested.Count > 0)
+                    {
+                        <div>
+                            <p style="font-size:0.7rem;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted-foreground);margin:0 0 0.75rem;">
+                                Suggested roles (@(string.IsNullOrEmpty(_draft.Type) ? "General" : _draft.Type))
+                            </p>
+                            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+                                @foreach (var role in suggested)
+                                {
+                                    var r = role;
+                                    var added = _draft.Roles.Contains(r, StringComparer.OrdinalIgnoreCase);
+                                    <button type="button" @onclick="() => ToggleSuggestedRole(r)"
+                                            style="display:flex;align-items:center;gap:0.35rem;padding:0.4rem 0.875rem;border-radius:999px;font-size:0.875rem;font-family:inherit;cursor:pointer;transition:all 0.15s;
+                                                border:1px solid @(added ? "hsl(123 20% 65%)" : "hsl(0 0% 84%)");
+                                                background:@(added ? "hsl(123 20% 90%)" : "transparent");
+                                                color:@(added ? "hsl(123 20% 30%)" : "var(--foreground)");">
+                                        @if (added)
+                                        {
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                        }
+                                        else { <span style="font-weight:600;">+</span> }
+                                        @r
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Add custom role -->
+                    <div>
+                        <p style="font-size:0.9rem;font-weight:600;color:var(--foreground);margin:0 0 0.5rem;">Add custom role</p>
+                        <div style="display:flex;gap:0.75rem;">
+                            <input type="text" @bind="_newRole" @bind:event="oninput"
+                                   @onkeydown="OnRoleKeyDown"
+                                   placeholder="e.g. Shift Lead"
+                                   style="flex:1;height:2.75rem;border:1px solid hsl(0 0% 86%);border-radius:0.625rem;padding:0 0.875rem;font-size:0.9rem;font-family:inherit;outline:none;color:var(--foreground);background:var(--card);" />
+                            <button type="button" @onclick="AddRole"
+                                    style="display:flex;align-items:center;gap:0.375rem;height:2.75rem;padding:0 1.25rem;border:1px solid hsl(0 0% 84%);border-radius:0.625rem;background:var(--card);font-size:0.875rem;font-weight:500;cursor:pointer;color:var(--foreground);font-family:inherit;white-space:nowrap;">
+                                + Add
+                            </button>
+                        </div>
+                        <p style="font-size:0.8125rem;color:var(--muted-foreground);margin:0.625rem 0 0;">Choose from suggested roles or add your own. You can change roles later.</p>
+                    </div>
+
+                    <!-- Custom roles (non-suggested only) -->
+                    @{
+                        var customRoles = _draft.Roles.Where(r => !suggested.Contains(r, StringComparer.OrdinalIgnoreCase)).ToList();
+                    }
+                    @if (customRoles.Count > 0)
+                    {
+                        <div>
+                            <p style="font-size:0.7rem;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted-foreground);margin:0 0 0.75rem;">Custom roles</p>
+                            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+                                @foreach (var role in customRoles)
+                                {
+                                    var r = role;
+                                    <span style="display:inline-flex;align-items:center;gap:0.5rem;padding:0.4rem 0.75rem 0.4rem 0.875rem;border-radius:999px;background:hsl(123 20% 90%);color:hsl(123 20% 30%);font-size:0.875rem;border:1px solid hsl(123 20% 65%);">
+                                        @r
+                                        <button type="button" @onclick="() => _draft.Roles.Remove(r)"
+                                                style="background:none;border:none;cursor:pointer;color:inherit;padding:0;line-height:1;font-size:1rem;display:flex;align-items:center;">×</button>
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else if (_step == 4)
+            {
+                <h2 style="@_titleStyle">Hours</h2>
+                <p style="margin:0 0 1.5rem;font-size:0.875rem;color:var(--muted-foreground);">Set your company's operating hours</p>
+
+                <div style="display:grid;gap:0.875rem;">
+                    @foreach (var day in _draft.OperatingDays)
+                    {
+                        var d = day;
+                        <div style="display:flex;align-items:center;gap:1rem;">
+                            <label style="display:flex;align-items:center;gap:0.625rem;width:8.5rem;cursor:pointer;flex:none;">
+                                <input type="checkbox" @bind="d.Enabled"
+                                       style="width:1.125rem;height:1.125rem;accent-color:hsl(123 20% 40%);cursor:pointer;" />
+                                <span style="font-size:0.9rem;font-weight:500;color:@(d.Enabled ? "var(--foreground)" : "var(--muted-foreground)");">@d.Label</span>
+                            </label>
+                            @if (d.Enabled)
+                            {
+                                <input type="text" @bind="d.Open" @bind:event="oninput"
+                                       style="width:5.5rem;height:2.5rem;border:1px solid hsl(0 0% 86%);border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;font-family:inherit;outline:none;text-align:center;color:var(--foreground);background:var(--card);" />
+                                <span style="color:var(--muted-foreground);font-size:0.875rem;">–</span>
+                                <input type="text" @bind="d.Close" @bind:event="oninput"
+                                       style="width:5.5rem;height:2.5rem;border:1px solid hsl(0 0% 86%);border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;font-family:inherit;outline:none;text-align:center;color:var(--foreground);background:var(--card);" />
+                            }
+                            else
+                            {
+                                <span style="font-size:0.875rem;color:var(--muted-foreground);">Closed</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <h2 style="@_titleStyle">Overview</h2>
+                <p style="margin:0 0 1.5rem;font-size:0.875rem;color:var(--muted-foreground);">Review your details before creating the company</p>
+
+                <div style="display:grid;gap:0.875rem;">
+
+                    <!-- General Info -->
+                    <div style="@_overviewCardStyle">
+                        <p style="@_overviewCardTitleStyle">General Info</p>
+                        @foreach (var row in new (string Label, string Value)[] {
+                            ("Name",     _draft.Name),
+                            ("Type",     _draft.Type),
+                            ("Email",    _draft.ContactEmail),
+                            ("Currency", _draft.Currency),
+                            ("Timezone", _draft.Timezone),
+                            ("Pay day",  _draft.PayDay > 0 ? $"{_draft.PayDay}th of the month" : "—")
+                        })
+                        {
+                            <div style="display:flex;justify-content:space-between;padding:0.3rem 0;font-size:0.875rem;border-bottom:1px solid hsl(0 0% 91%);">
+                                <span style="color:var(--muted-foreground);">@row.Label</span>
+                                <span style="font-weight:500;color:var(--foreground);">@(string.IsNullOrWhiteSpace(row.Value) ? "—" : row.Value)</span>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Address -->
+                    <div style="@_overviewCardStyle">
+                        <p style="@_overviewCardTitleStyle">Address</p>
+                        <div style="display:flex;justify-content:space-between;font-size:0.875rem;">
+                            <span style="color:var(--muted-foreground);">Location</span>
+                            <span style="font-weight:500;color:var(--foreground);">
+                                @(string.Join(", ", new[] { _draft.City, _draft.Country }.Where(s => !string.IsNullOrWhiteSpace(s))))
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Roles -->
+                    <div style="@_overviewCardStyle">
+                        <p style="@_overviewCardTitleStyle">Roles</p>
+                        <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+                            @if (_draft.Roles.Count == 0)
+                            {
+                                <span style="font-size:0.875rem;color:var(--muted-foreground);">No roles added</span>
+                            }
+                            @foreach (var role in _draft.Roles)
+                            {
+                                <span style="padding:0.25rem 0.75rem;border-radius:999px;background:hsl(123 20% 88%);color:hsl(164 19% 36%);font-size:0.8125rem;font-weight:500;">@role</span>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Operating Hours -->
+                    <div style="@_overviewCardStyle">
+                        <p style="@_overviewCardTitleStyle">Operating Hours</p>
+                        @foreach (var day in _draft.OperatingDays)
+                        {
+                            <div style="display:flex;justify-content:space-between;padding:0.3rem 0;font-size:0.875rem;border-bottom:1px solid hsl(0 0% 91%);">
+                                <span style="color:var(--muted-foreground);">@day.Label</span>
+                                <span style="font-weight:500;color:@(day.Enabled ? "var(--foreground)" : "var(--muted-foreground)");">
+                                    @(day.Enabled ? $"{day.Open} – {day.Close}" : "Closed")
+                                </span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            <!-- ── Navigation buttons ── -->
+            <div style="display:flex;justify-content:space-between;gap:1rem;margin-top:2rem;padding-top:1.25rem;border-top:1px solid hsl(0 0% 91%);">
+                <button type="button" @onclick="Back"
+                        style="display:flex;align-items:center;gap:0.5rem;padding:0.6rem 1.375rem;border:1.5px solid hsl(0 0% 82%);border-radius:999px;background:transparent;font-size:0.9rem;font-weight:500;cursor:pointer;color:var(--foreground);font-family:inherit;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    @(_step == 1 ? "Back" : "Previous")
+                </button>
+                <button type="button" @onclick="Next"
+                        style="display:flex;align-items:center;gap:0.5rem;padding:0.6rem 1.5rem;border:none;border-radius:999px;background:hsl(123 20% 40%);color:white;font-size:0.9rem;font-weight:600;cursor:pointer;font-family:inherit;">
+                    @if (_step == 5)
+                    {
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Create Company</span>
+                    }
+                    else
+                    {
+                        <span>Next</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    }
+                </button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@code {
+    // ── Shared style constants ────────────────────────────────────────
+    private const string _titleStyle       = "margin:0 0 1.5rem;font-size:1.375rem;font-weight:700;color:var(--foreground);";
+    private const string _labelStyle       = "font-size:0.875rem;font-weight:500;color:var(--foreground);";
+    private const string _inputStyle       = "height:2.75rem;border:1px solid hsl(0 0% 86%);border-radius:0.625rem;padding:0 0.875rem;font-size:0.9rem;font-family:inherit;outline:none;color:var(--foreground);background:var(--card);width:100%;box-sizing:border-box;";
+    private const string _selectStyle      = "height:2.75rem;border:1px solid hsl(0 0% 86%);border-radius:0.625rem;padding:0 0.875rem;font-size:0.9rem;font-family:inherit;outline:none;color:var(--foreground);background:var(--card);width:100%;";
+    private const string _overviewCardStyle      = "background:hsl(64 15% 94%);border-radius:0.625rem;padding:1rem 1.25rem;display:grid;gap:0;";
+    private const string _overviewCardTitleStyle = "font-size:0.9375rem;font-weight:700;margin:0 0 0.75rem;color:var(--foreground);";
+
+    // ── State ────────────────────────────────────────────────────────
+    private readonly string[] _stepLabels = ["General", "Address", "Roles", "Hours", "Overview"];
+    private RegistrationTemplate? _template;
+    private CompanyDraft _draft = new();
+    private int _step = 1;
+    private string _newRole = string.Empty;
+    private bool _typeCustom = false;
+
+    private IReadOnlyList<string> SuggestedRoles =>
+        !string.IsNullOrEmpty(_draft.Type) &&
+        _template?.SuggestedRoles.TryGetValue(_draft.Type, out var roles) == true
+            ? roles : [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _template = await CompanyClient.GetRegistrationTemplateAsync();
+        _draft = CompanyDraft.FromTemplate(_template);
+    }
+
+    private void ToggleSuggestedRole(string role)
+    {
+        if (_draft.Roles.Contains(role, StringComparer.OrdinalIgnoreCase))
+            _draft.Roles.RemoveAll(r => r.Equals(role, StringComparison.OrdinalIgnoreCase));
+        else
+            _draft.Roles.Add(role);
+    }
+
+    private void AddRole()
+    {
+        if (string.IsNullOrWhiteSpace(_newRole) ||
+            _draft.Roles.Contains(_newRole, StringComparer.OrdinalIgnoreCase))
+        {
+            _newRole = string.Empty;
+            return;
+        }
+        _draft.Roles.Add(_newRole.Trim());
+        _newRole = string.Empty;
+    }
+
+    private void OnRoleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") AddRole();
+    }
+
+    private void Back()
+    {
+        if (_step == 1) { Navigation.NavigateTo("/my-businesses"); return; }
+        _step--;
+    }
+
+    private bool _isSubmitting;
+    private string? _errorMessage;
+
+    private async Task Next()
+    {
+        if (_step < 5) { _step++; return; }
+
+        // Final step → push to backend so the establishment + employee + payroll period
+        // are created in DB. On failure, surface the error and let the user retry.
+        _isSubmitting = true;
+        _errorMessage = null;
+        try
+        {
+            var request = new CreateCompanyRequest
+            {
+                Name         = _draft.Name,
+                Type         = _draft.Type,
+                Description  = _draft.Description,
+                ContactEmail = _draft.ContactEmail,
+                Phone        = string.IsNullOrWhiteSpace(_draft.Phone) ? null : _draft.Phone,
+                Currency     = _draft.Currency,
+                Timezone     = _draft.Timezone,
+                PayDay       = _draft.PayDay,
+                Country      = _draft.Country,
+                County       = _draft.County,
+                City         = _draft.City,
+                State        = string.IsNullOrWhiteSpace(_draft.StateRegion) ? null : _draft.StateRegion,
+                Street       = _draft.Street,
+                HouseNo      = _draft.HouseNo,
+                Apartment    = string.IsNullOrWhiteSpace(_draft.Apartment) ? null : _draft.Apartment,
+                PostalCode   = _draft.PostalCode,
+                Roles        = _draft.Roles,
+                OperatingDays = _draft.OperatingDays.Select(d => new OperatingDayRequest
+                {
+                    Key     = d.Key,
+                    Enabled = d.Enabled,
+                    Open    = d.Open,
+                    Close   = d.Close
+                }).ToList()
+            };
+
+            await CompanyClient.CreateCompanyAsync(request);
+            Navigation.NavigateTo("/my-businesses");
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Failed to create company: {ex.Message}";
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    // ── Models ───────────────────────────────────────────────────────
+    private sealed class CompanyDraft
+    {
+        public string       Name         { get; set; } = string.Empty;
+        public string       Type         { get; set; } = string.Empty;
+        public string       Description  { get; set; } = string.Empty;
+        public string       ContactEmail { get; set; } = string.Empty;
+        public string       Phone        { get; set; } = string.Empty;
+        public string       Currency     { get; set; } = "EUR";
+        public string       Timezone     { get; set; } = "Europe/Tallinn";
+        public int          PayDay       { get; set; } = 10;
+        public string       Country      { get; set; } = "Estonia";
+        public string       County       { get; set; } = string.Empty;
+        public string       City         { get; set; } = string.Empty;
+        public string       StateRegion  { get; set; } = string.Empty;
+        public string       Street       { get; set; } = string.Empty;
+        public string       HouseNo      { get; set; } = string.Empty;
+        public string       Apartment    { get; set; } = string.Empty;
+        public string       PostalCode   { get; set; } = string.Empty;
+        public List<string> Roles        { get; set; } = [];
+        public List<OperatingDayDraft> OperatingDays { get; set; } = [];
+
+        public static CompanyDraft FromTemplate(RegistrationTemplate t) => new()
+        {
+            Currency  = t.Currencies.Contains("EUR") ? "EUR" : t.Currencies.First(),
+            Timezone  = t.TimeZones.Contains("Europe/Tallinn") ? "Europe/Tallinn" : t.TimeZones.First(),
+            OperatingDays = t.OperatingDays.Select(d => new OperatingDayDraft
+            {
+                Key     = d.Key,
+                Label   = d.Label,
+                Enabled = d.EnabledByDefault,
+                Open    = d.Open,
+                Close   = d.Close
+            }).ToList()
+        };
+    }
+
+    private sealed class OperatingDayDraft
+    {
+        public string Key     { get; set; } = string.Empty;
+        public string Label   { get; set; } = string.Empty;
+        public bool   Enabled { get; set; }
+        public string Open    { get; set; } = string.Empty;
+        public string Close   { get; set; } = string.Empty;
+    }
+}

@@ -1,0 +1,1011 @@
+@page "/settings"
+@inject ICompanyClient CompanyClient
+@inject Frontend.Web.Services.SeasonService SeasonService
+@inject Frontend.Web.Services.DisplayPreferenceService DisplayPrefs
+@implements IDisposable
+
+<PageTitle>Settings</PageTitle>
+<TopNavigation />
+
+<div class="page-bg">
+    <div style="padding:1.5rem 2rem 3rem;max-width:52rem;margin:0 auto;">
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.75rem;">
+            <div>
+                <h1 class="page-title" style="font-weight:700;">Settings</h1>
+                <p class="page-subtitle">Manage your workspace and company preferences</p>
+            </div>
+            @if (_saved)
+            {
+                <div style="display:flex;align-items:center;gap:0.5rem;color:hsl(164 19% 38%);font-weight:600;font-size:0.875rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    Changes saved
+                </div>
+            }
+        </div>
+
+        <div style="display:flex;gap:0.25rem;background:hsl(64 20% 80% / 0.35);padding:0.25rem;border-radius:0.75rem;width:fit-content;margin-bottom:1.75rem;">
+            <button type="button" @onclick='() => _tab = "general"'
+                    style="padding:0.5rem 1.25rem;border-radius:0.5rem;border:none;font-size:0.875rem;font-weight:600;cursor:pointer;transition:all 0.15s;@(_tab=="general" ? "background:var(--card);color:var(--foreground);box-shadow:0 1px 3px rgba(0,0,0,0.1);" : "background:transparent;color:var(--muted-foreground);")">
+                <span style="display:flex;align-items:center;gap:0.4rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    General Settings
+                </span>
+            </button>
+            <button type="button" @onclick='() => _tab = "company"'
+                    style="padding:0.5rem 1.25rem;border-radius:0.5rem;border:none;font-size:0.875rem;font-weight:600;cursor:pointer;transition:all 0.15s;@(_tab=="company" ? "background:var(--card);color:var(--foreground);box-shadow:0 1px 3px rgba(0,0,0,0.1);" : "background:transparent;color:var(--muted-foreground);")">
+                <span style="display:flex;align-items:center;gap:0.4rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                    Company Settings
+                </span>
+            </button>
+        </div>
+
+        @if (_tab == "general")
+        {
+            <div style="display:grid;gap:1.25rem;">
+
+                <div class="card-section">
+                    <h2 style="@_sectionTitle">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l3 3"/><path d="M18 2v4h4"/></svg>
+                        Automation
+                    </h2>
+                    <p style="@_sectionDesc">Control how the system handles schedules and shift changes automatically.</p>
+                    @ToggleRow("Allow automatically generated schedules",
+                        "The system will suggest or create schedules based on available workers and rules.",
+                        _autoSchedules, v => _autoSchedules = v)
+                    <div class="sep"></div>
+                    <div class="settings-row">
+                        <div>
+                            <p class="settings-row-label">Schedule publishing</p>
+                            <p class="settings-row-desc">Manual: admin publishes with a button when ready. Automatic: system publishes once the set deadline passes.</p>
+                        </div>
+                        <select class="select-input" @bind="_publishMode">
+                            <option value="manual">Manual</option>
+                            <option value="auto">Automatic</option>
+                        </select>
+                    </div>
+                    @if (_publishMode == "auto")
+                    {
+                        <div class="sep"></div>
+                        <div class="settings-row">
+                            <div>
+                                <p class="settings-row-label">Auto-publish deadline</p>
+                                <p class="settings-row-desc">Days before the month starts when the schedule is published automatically if not done manually.</p>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:0.5rem;">
+                                <input type="number" min="1" max="28" class="no-spin" @bind="_autoPublishDeadline" style="@_numInputStyle" />
+                                <span style="font-size:0.875rem;color:var(--muted-foreground);">days before</span>
+                            </div>
+                        </div>
+                    }
+                    <div class="sep"></div>
+                    @ToggleRow("Notify workers on schedule changes",
+                        "Send a notification whenever a published shift is edited or moved.",
+                        _notifyOnChange, v => _notifyOnChange = v)
+                </div>
+
+                <div class="card-section">
+                    <h2 style="@_sectionTitle">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+                        Deadlines
+                    </h2>
+                    <p style="@_sectionDesc">Set how many days before each month workers and managers must act.</p>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;padding:0.25rem 0 0.75rem;">
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="font-size:0.875rem;font-weight:600;color:var(--foreground);">Days off submission deadline</label>
+                            <p style="font-size:0.8rem;color:var(--muted-foreground);margin:0;">Days before month end workers must submit their days off</p>
+                            <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.25rem;">
+                                <input type="number" min="1" max="28" class="no-spin" @bind="_restDayDeadline" style="@_numInputStyle" />
+                                <span style="font-size:0.875rem;color:var(--muted-foreground);">days before</span>
+                            </div>
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="font-size:0.875rem;font-weight:600;color:var(--foreground);">Schedule publication deadline</label>
+                            <p style="font-size:0.8rem;color:var(--muted-foreground);margin:0;">Days before month start when next month's schedule must be published</p>
+                            <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.25rem;">
+                                <input type="number" min="1" max="28" class="no-spin" @bind="_scheduleDeadline" style="@_numInputStyle" />
+                                <span style="font-size:0.875rem;color:var(--muted-foreground);">days before</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-section">
+                    <h2 style="@_sectionTitle">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        Scheduling Rules
+                    </h2>
+                    <p style="@_sectionDesc">Limits enforced during schedule creation. Rest minimums follow Estonian Labour Law and cannot be set below the statutory values.</p>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;padding:0.25rem 0 0.75rem;">
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="font-size:0.875rem;font-weight:600;color:var(--foreground);">Maximum shift length</label>
+                            <p style="font-size:0.8rem;color:var(--muted-foreground);margin:0;">The longest a single shift can run. Shifts exceeding this limit will be flagged during schedule generation.</p>
+                            <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.25rem;">
+                                <input type="number" min="1" max="24" class="no-spin" @bind="_maxShiftLength" style="@_numInputStyle" />
+                                <span style="font-size:0.875rem;color:var(--muted-foreground);">hours</span>
+                            </div>
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="font-size:0.875rem;font-weight:600;color:var(--foreground);">Minimum rest between shifts</label>
+                            <p style="font-size:0.8rem;color:var(--muted-foreground);margin:0;">Required gap between the end of one shift and the start of the next. Estonian law sets the minimum at 11 hours.</p>
+                            <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.25rem;">
+                                <input type="number" min="11" max="24" class="no-spin" @bind="_minRestBetweenShifts" style="@_numInputStyle" />
+                                <span style="font-size:0.875rem;color:var(--muted-foreground);">hours</span>
+                            </div>
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="font-size:0.875rem;font-weight:600;color:var(--foreground);">Minimum weekly rest</label>
+                            <p style="font-size:0.8rem;color:var(--muted-foreground);margin:0;">Continuous rest each employee must receive per week. Estonian law requires at least 48 consecutive hours.</p>
+                            <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.25rem;">
+                                <input type="number" min="48" max="168" class="no-spin" @bind="_minWeeklyRest" style="@_numInputStyle" />
+                                <span style="font-size:0.875rem;color:var(--muted-foreground);">hours</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-section">
+                    <h2 style="@_sectionTitle">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        Workforce Limits
+                    </h2>
+                    <p style="@_sectionDesc">Cap how many staff can be absent or idle at once to protect minimum coverage.</p>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;padding:0.25rem 0 0.75rem;">
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="font-size:0.875rem;font-weight:600;color:var(--foreground);">Max concurrent days off</label>
+                            <p style="font-size:0.8rem;color:var(--muted-foreground);margin:0;">How many employees can take the same calendar day off. The system blocks requests once this limit is reached.</p>
+                            <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.25rem;">
+                                <input type="number" min="1" max="50" class="no-spin" @bind="_maxDaysOffPerDay" style="@_numInputStyle" />
+                                <span style="font-size:0.875rem;color:var(--muted-foreground);">employees</span>
+                            </div>
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="font-size:0.875rem;font-weight:600;color:var(--foreground);">Max vacations per month</label>
+                            <p style="font-size:0.8rem;color:var(--muted-foreground);margin:0;">How many employees can have overlapping vacation in the same calendar month. Prevents understaffing during peak periods.</p>
+                            <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.25rem;">
+                                <input type="number" min="1" max="50" class="no-spin" @bind="_maxVacationPerMonth" style="@_numInputStyle" />
+                                <span style="font-size:0.875rem;color:var(--muted-foreground);">employees</span>
+                            </div>
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="font-size:0.875rem;font-weight:600;color:var(--foreground);">Max open shift allocation</label>
+                            <p style="font-size:0.8rem;color:var(--muted-foreground);margin:0;">Maximum share of a worker's shifts they can mark as free (open/unassigned). Prevents over-offloading to the open pool.</p>
+                            <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.25rem;">
+                                <input type="number" min="0" max="100" step="5" class="no-spin" @bind="_maxFreeShiftPercent" style="@_numInputStyle" />
+                                <span style="font-size:0.875rem;color:var(--muted-foreground);">%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-section">
+                    <h2 style="@_sectionTitle">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6"/><path d="M23 11h-6"/></svg>
+                        Vacation &amp; Time Off
+                    </h2>
+                    @ToggleRow("Allow vacation carry-over",
+                        "Unused vacation days can carry over to the next year.",
+                        _vacationCarryOver, v => _vacationCarryOver = v)
+                </div>
+
+                @* ── Seasons ──────────────────────────────────────── *@
+                <div class="card-section">
+                    <h2 style="@_sectionTitle">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><circle cx="12" cy="12" r="5"/><path d="M12 1v2"/><path d="M12 21v2"/><path d="M4.22 4.22l1.42 1.42"/><path d="M18.36 18.36l1.42 1.42"/><path d="M1 12h2"/><path d="M21 12h2"/><path d="M4.22 19.78l1.42-1.42"/><path d="M18.36 5.64l1.42-1.42"/></svg>
+                        Seasons
+                    </h2>
+                    <p style="@_sectionDesc">Mark months that need different planning attention. Cafés may have summer slowdowns, ski resorts winter peaks — name them however suits your business. Shown as a colored banner in the schedule view.</p>
+
+                    @{ var monthAbbrs = new[] { "Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec" }; }
+
+                    @* List of existing seasons (with inline edit) *@
+                    <div style="display:grid;gap:0.5rem;margin-bottom:1rem;">
+                        @foreach (var s in SeasonService.Seasons.ToList())
+                        {
+                            var capId = s.Id;
+                            var col   = Frontend.Web.Services.SeasonService.ColorsFor(s.Type);
+                            var isEditing = _editSeasonId == capId;
+
+                            if (!isEditing)
+                            {
+                                <div style="display:flex;align-items:center;gap:0.625rem;padding:0.625rem 0.75rem;border:1px solid @col.Border;background:@col.Bg;border-radius:0.625rem;">
+                                    <span style="display:inline-block;width:0.6rem;height:0.6rem;border-radius:999px;background:@col.Border;flex:none;"></span>
+                                    <div style="flex:1;min-width:0;">
+                                        <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;">
+                                            <span style="font-size:0.875rem;font-weight:700;color:@col.Text;">@s.Name</span>
+                                            <span style="font-size:0.65rem;font-weight:700;padding:0.1rem 0.4rem;border-radius:999px;background:@col.Border;color:white;text-transform:uppercase;letter-spacing:0.04em;">@col.Label</span>
+                                        </div>
+                                        <p style="font-size:0.75rem;color:var(--muted-foreground);margin:0.125rem 0 0;">@string.Join(" · ", s.Months.OrderBy(m => m).Select(m => monthAbbrs[m-1]))</p>
+                                    </div>
+                                    <button type="button" @onclick="() => StartEditSeason(s)"
+                                            style="width:1.75rem;height:1.75rem;border-radius:0.4rem;border:1px solid var(--border);background:var(--card);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted-foreground);" title="Edit">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                    </button>
+                                    <button type="button" @onclick="() => RemoveSeason(capId)"
+                                            style="width:1.75rem;height:1.75rem;border-radius:0.4rem;border:1px solid var(--border);background:var(--card);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted-foreground);" title="Remove">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                    </button>
+                                </div>
+                            }
+                            else
+                            {
+                                <div style="border:1.5px solid var(--primary);border-radius:0.75rem;padding:0.875rem;background:hsl(102 14% 99%);">
+                                    <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:0.625rem;margin-bottom:0.625rem;">
+                                        <input type="text" placeholder="Season name" @bind="_editName" style="@_fieldInput" />
+                                        <select @bind="_editType" style="@_fieldSelect">
+                                            <option value="low">Low season</option>
+                                            <option value="high">High season</option>
+                                            <option value="custom">Custom</option>
+                                        </select>
+                                    </div>
+                                    <div style="display:flex;flex-wrap:wrap;gap:0.3rem;margin-bottom:0.75rem;">
+                                        @for (var i = 1; i <= 12; i++)
+                                        {
+                                            var monthIdx = i;
+                                            var isOn = _editMonths.Contains(monthIdx);
+                                            <button type="button" @onclick="() => ToggleEditMonth(monthIdx)"
+                                                    style="padding:0.3rem 0.65rem;border-radius:0.5rem;border:1.5px solid @(isOn ? "var(--primary)" : "var(--border)");background:@(isOn ? "var(--primary)" : "var(--card)");color:@(isOn ? "var(--primary-foreground)" : "var(--foreground)");font-size:0.75rem;font-weight:600;cursor:pointer;min-width:2.75rem;">
+                                                @monthAbbrs[monthIdx - 1]
+                                            </button>
+                                        }
+                                    </div>
+                                    <div style="display:flex;gap:0.5rem;">
+                                        <button type="button" @onclick="SaveEditSeason" disabled="@(string.IsNullOrWhiteSpace(_editName) || _editMonths.Count == 0)"
+                                                style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.45rem 0.875rem;border:none;border-radius:0.5rem;background:@(string.IsNullOrWhiteSpace(_editName) || _editMonths.Count == 0 ? "hsl(102 14% 86%)" : "var(--primary)");color:@(string.IsNullOrWhiteSpace(_editName) || _editMonths.Count == 0 ? "var(--muted-foreground)" : "var(--primary-foreground)");font-size:0.75rem;font-weight:600;cursor:@(string.IsNullOrWhiteSpace(_editName) || _editMonths.Count == 0 ? "not-allowed" : "pointer");">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                            Save
+                                        </button>
+                                        <button type="button" @onclick="CancelEditSeason"
+                                                style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.45rem 0.875rem;border:1px solid var(--border);border-radius:0.5rem;background:transparent;color:var(--foreground);font-size:0.75rem;font-weight:600;cursor:pointer;">
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </div>
+                            }
+                        }
+                        @if (SeasonService.Seasons.Count == 0)
+                        {
+                            <p style="font-size:0.8rem;color:var(--muted-foreground);text-align:center;padding:0.75rem 0;margin:0;">No seasons defined yet — add your first below.</p>
+                        }
+                    </div>
+
+                    @* Add new season form *@
+                    <div style="border:1px dashed var(--border);border-radius:0.75rem;padding:0.875rem;background:hsl(102 14% 98%);">
+                        <p style="font-size:0.75rem;font-weight:700;color:var(--foreground);margin:0 0 0.625rem;text-transform:uppercase;letter-spacing:0.04em;">Add season</p>
+                        <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:0.625rem;margin-bottom:0.625rem;">
+                            <input type="text" placeholder="e.g. Summer slowdown, Winter peak, Quiet January…" @bind="_newSeasonName" style="@_fieldInput" />
+                            <select @bind="_newSeasonType" style="@_fieldSelect">
+                                <option value="low">Low season</option>
+                                <option value="high">High season</option>
+                                <option value="custom">Custom</option>
+                            </select>
+                        </div>
+                        <div style="display:flex;flex-wrap:wrap;gap:0.3rem;margin-bottom:0.75rem;">
+                            @for (var i = 1; i <= 12; i++)
+                            {
+                                var monthIdx = i;
+                                var isOn = _newSeasonMonths.Contains(monthIdx);
+                                <button type="button" @onclick="() => ToggleNewSeasonMonth(monthIdx)"
+                                        style="padding:0.3rem 0.65rem;border-radius:0.5rem;border:1.5px solid @(isOn ? "var(--primary)" : "var(--border)");background:@(isOn ? "var(--primary)" : "var(--card)");color:@(isOn ? "var(--primary-foreground)" : "var(--foreground)");font-size:0.75rem;font-weight:600;cursor:pointer;min-width:2.75rem;">
+                                    @monthAbbrs[monthIdx - 1]
+                                </button>
+                            }
+                        </div>
+                        <button type="button" @onclick="AddSeason" disabled="@(string.IsNullOrWhiteSpace(_newSeasonName) || _newSeasonMonths.Count == 0)"
+                                style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.5rem 1rem;border:none;border-radius:0.5rem;background:@(string.IsNullOrWhiteSpace(_newSeasonName) || _newSeasonMonths.Count == 0 ? "hsl(102 14% 86%)" : "var(--primary)");color:@(string.IsNullOrWhiteSpace(_newSeasonName) || _newSeasonMonths.Count == 0 ? "var(--muted-foreground)" : "var(--primary-foreground)");font-size:0.8rem;font-weight:600;cursor:@(string.IsNullOrWhiteSpace(_newSeasonName) || _newSeasonMonths.Count == 0 ? "not-allowed" : "pointer");">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            Save season
+                        </button>
+                    </div>
+                </div>
+
+                @* ── Display Preferences ──────────────────────────── *@
+                <div class="card-section">
+                    <h2 style="@_sectionTitle">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                        Display Preferences
+                    </h2>
+                    <p style="@_sectionDesc">Personalize how the calendar appears.</p>
+
+                    @{
+                        string segBtn(bool active) =>
+                            $"flex:1;padding:0.45rem 0.75rem;border-radius:0.45rem;border:none;cursor:pointer;font-size:0.8rem;font-weight:600;background:{(active ? "var(--card)" : "transparent")};color:{(active ? "var(--foreground)" : "var(--muted-foreground)")};box-shadow:{(active ? "0 1px 2px rgba(0,0,0,0.08)" : "none")};";
+                        string seg = "display:flex;background:hsl(102 14% 93%);border-radius:0.55rem;padding:0.2rem;gap:0.2rem;";
+                    }
+
+                    <div style="display:grid;gap:1rem;">
+                        @* Cell density *@
+                        <div style="display:grid;grid-template-columns:1fr 2fr;gap:1rem;align-items:center;">
+                            <div>
+                                <p style="margin:0;font-size:0.8125rem;font-weight:600;color:var(--foreground);">Cell density</p>
+                                <p style="margin:0.125rem 0 0;font-size:0.75rem;color:var(--muted-foreground);">How tall each calendar day cell is.</p>
+                            </div>
+                            <div style="@seg">
+                                <button type="button" @onclick='() => DisplayPrefs.Set(density: "compact")'    style="@(segBtn(DisplayPrefs.CellDensity=="compact"))">Compact</button>
+                                <button type="button" @onclick='() => DisplayPrefs.Set(density: "comfortable")' style="@(segBtn(DisplayPrefs.CellDensity=="comfortable"))">Comfortable</button>
+                                <button type="button" @onclick='() => DisplayPrefs.Set(density: "spacious")'    style="@(segBtn(DisplayPrefs.CellDensity=="spacious"))">Spacious</button>
+                            </div>
+                        </div>
+
+                        @* Max shifts per cell *@
+                        <div style="display:grid;grid-template-columns:1fr 2fr;gap:1rem;align-items:center;">
+                            <div>
+                                <p style="margin:0;font-size:0.8125rem;font-weight:600;color:var(--foreground);">Shifts per day</p>
+                                <p style="margin:0.125rem 0 0;font-size:0.75rem;color:var(--muted-foreground);">Cap visible shifts per cell; the rest collapse to "+N more".</p>
+                            </div>
+                            <div style="@seg">
+                                <button type="button" @onclick="() => DisplayPrefs.Set(maxShifts: 3)" style="@(segBtn(DisplayPrefs.MaxShifts==3))">3</button>
+                                <button type="button" @onclick="() => DisplayPrefs.Set(maxShifts: 5)" style="@(segBtn(DisplayPrefs.MaxShifts==5))">5</button>
+                                <button type="button" @onclick="() => DisplayPrefs.Set(maxShifts: 8)" style="@(segBtn(DisplayPrefs.MaxShifts==8))">8</button>
+                                <button type="button" @onclick="() => DisplayPrefs.Set(maxShifts: 0)" style="@(segBtn(DisplayPrefs.MaxShifts==0))">All</button>
+                            </div>
+                        </div>
+
+                        @* Week start *@
+                        <div style="display:grid;grid-template-columns:1fr 2fr;gap:1rem;align-items:center;">
+                            <div>
+                                <p style="margin:0;font-size:0.8125rem;font-weight:600;color:var(--foreground);">Week starts on</p>
+                                <p style="margin:0.125rem 0 0;font-size:0.75rem;color:var(--muted-foreground);">First column of the calendar grid.</p>
+                            </div>
+                            <div style="@seg">
+                                <button type="button" @onclick='() => DisplayPrefs.Set(weekStart: "mon")' style="@(segBtn(DisplayPrefs.WeekStart=="mon"))">Monday</button>
+                                <button type="button" @onclick='() => DisplayPrefs.Set(weekStart: "sun")' style="@(segBtn(DisplayPrefs.WeekStart=="sun"))">Sunday</button>
+                            </div>
+                        </div>
+
+                        @* Default view *@
+                        <div style="display:grid;grid-template-columns:1fr 2fr;gap:1rem;align-items:center;">
+                            <div>
+                                <p style="margin:0;font-size:0.8125rem;font-weight:600;color:var(--foreground);">Default view</p>
+                                <p style="margin:0.125rem 0 0;font-size:0.75rem;color:var(--muted-foreground);">Calendar mode shown when you open Home.</p>
+                            </div>
+                            <div style="@seg">
+                                <button type="button" @onclick='() => DisplayPrefs.Set(defaultView: "month")' style="@(segBtn(DisplayPrefs.DefaultView=="month"))">Month</button>
+                                <button type="button" @onclick='() => DisplayPrefs.Set(defaultView: "week")'  style="@(segBtn(DisplayPrefs.DefaultView=="week"))">Week</button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div style="display:flex;justify-content:flex-end;">
+                    <button type="button" @onclick="Save" style="@_saveBtn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        Save Changes
+                    </button>
+                </div>
+
+            </div>
+        }
+        else
+        {
+            <div style="display:grid;gap:1.25rem;">
+
+                <div class="card-section">
+                    <h2 style="@_sectionTitle">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                        General Info
+                    </h2>
+                    <p style="@_sectionDesc">Basic company identity and contact information.</p>
+                    <div style="display:grid;gap:1rem;">
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                            <div style="display:grid;gap:0.375rem;">
+                                <label style="@_fieldLabel">Company name *</label>
+                                <input type="text" @bind="_company.Name" @bind:event="oninput" style="@_fieldInput" placeholder="e.g. Sunny Café" />
+                            </div>
+                            <div style="display:grid;gap:0.375rem;">
+                                <label style="@_fieldLabel">Company type</label>
+                                <select @bind="_company.Type" style="@_fieldSelect">
+                                    @foreach (var t in _companyTypes)
+                                    {
+                                        <option value="@t">@t</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="@_fieldLabel">Description</label>
+                            <textarea @bind="_company.Description" @bind:event="oninput"
+                                      placeholder="Brief description of the company..." rows="3"
+                                      style="border:1px solid var(--border);border-radius:0.625rem;padding:0.625rem 0.875rem;font-size:0.875rem;font-family:inherit;outline:none;resize:none;color:var(--foreground);background:var(--card);width:100%;box-sizing:border-box;"></textarea>
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                            <div style="display:grid;gap:0.375rem;">
+                                <label style="@_fieldLabel">Contact email *</label>
+                                <input type="email" @bind="_company.ContactEmail" @bind:event="oninput" style="@_fieldInput" placeholder="info@company.com" />
+                            </div>
+                            <div style="display:grid;gap:0.375rem;">
+                                <label style="@_fieldLabel">Phone</label>
+                                <input type="text" @bind="_company.Phone" @bind:event="oninput" style="@_fieldInput" placeholder="+372 ..." />
+                            </div>
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;">
+                            <div style="display:grid;gap:0.375rem;">
+                                <label style="@_fieldLabel">Currency</label>
+                                <select @bind="_company.Currency" style="@_fieldSelect">
+                                    @foreach (var c in _currencies)
+                                    {
+                                        <option value="@c">@c</option>
+                                    }
+                                </select>
+                            </div>
+                            <div style="display:grid;gap:0.375rem;">
+                                <label style="@_fieldLabel">Timezone</label>
+                                <select @bind="_company.Timezone" style="@_fieldSelect">
+                                    @foreach (var tz in _timezones)
+                                    {
+                                        <option value="@tz">@tz</option>
+                                    }
+                                </select>
+                            </div>
+                            <div style="display:grid;gap:0.375rem;">
+                                <label style="@_fieldLabel">Pay day</label>
+                                <input type="number" min="1" max="31" @bind="_company.PayDay" style="@_fieldInput" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-section">
+                    <h2 style="@_sectionTitle">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                        Address
+                    </h2>
+                    <p style="@_sectionDesc">Where the company is physically located.</p>
+                    <div style="display:grid;gap:1rem;">
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                            <div style="display:grid;gap:0.375rem;">
+                                <label style="@_fieldLabel">Country</label>
+                                <input type="text" @bind="_company.Country" @bind:event="oninput" style="@_fieldInput" placeholder="Estonia" />
+                            </div>
+                            <div style="display:grid;gap:0.375rem;">
+                                <label style="@_fieldLabel">County</label>
+                                <input type="text" @bind="_company.County" @bind:event="oninput" style="@_fieldInput" placeholder="e.g. Harju County" />
+                            </div>
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                            <div style="display:grid;gap:0.375rem;">
+                                <label style="@_fieldLabel">City *</label>
+                                <input type="text" @bind="_company.City" @bind:event="oninput" style="@_fieldInput" placeholder="e.g. Tallinn" />
+                            </div>
+                            <div style="display:grid;gap:0.375rem;">
+                                <label style="@_fieldLabel">State / Region</label>
+                                <input type="text" @bind="_company.StateRegion" @bind:event="oninput" style="@_fieldInput" />
+                            </div>
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;">
+                            <div style="display:grid;gap:0.375rem;">
+                                <label style="@_fieldLabel">Street</label>
+                                <input type="text" @bind="_company.Street" @bind:event="oninput" style="@_fieldInput" placeholder="e.g. Main St" />
+                            </div>
+                            <div style="display:grid;gap:0.375rem;">
+                                <label style="@_fieldLabel">House no.</label>
+                                <input type="text" @bind="_company.HouseNo" @bind:event="oninput" style="@_fieldInput" placeholder="12" />
+                            </div>
+                            <div style="display:grid;gap:0.375rem;">
+                                <label style="@_fieldLabel">Apartment</label>
+                                <input type="text" @bind="_company.Apartment" @bind:event="oninput" style="@_fieldInput" placeholder="3A" />
+                            </div>
+                        </div>
+                        <div style="max-width:12rem;display:grid;gap:0.375rem;">
+                            <label style="@_fieldLabel">Postal code</label>
+                            <input type="text" @bind="_company.PostalCode" @bind:event="oninput" style="@_fieldInput" placeholder="10111" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-section">
+                    <h2 style="@_sectionTitle">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        Operating Hours
+                    </h2>
+                    <p style="@_sectionDesc">Each café can have its own opening hours and shift template. Pick one to edit.</p>
+
+                    <div style="display:grid;gap:0.375rem;margin-bottom:1rem;max-width:18rem;">
+                        <label style="@_fieldLabel">Café</label>
+                        <select @bind="_selectedScheduleCafeId" style="@_fieldSelect">
+                            @foreach (var c in _cafes.Where(x => x.IsMine))
+                            {
+                                <option value="@c.Id">@c.Name</option>
+                            }
+                        </select>
+                    </div>
+
+                    @{ var sched = SelectedSchedule; }
+                    <div style="display:grid;gap:0.75rem;margin-top:0.25rem;">
+                        @foreach (var day in sched.OperatingDays)
+                        {
+                            var d = day;
+                            <div style="display:flex;align-items:center;gap:1rem;">
+                                <label style="display:flex;align-items:center;gap:0.625rem;width:8.5rem;cursor:pointer;flex:none;">
+                                    <input type="checkbox" @bind="d.Enabled"
+                                           style="width:1.125rem;height:1.125rem;accent-color:var(--primary);cursor:pointer;" />
+                                    <span style="font-size:0.875rem;font-weight:500;color:@(d.Enabled ? "var(--foreground)" : "var(--muted-foreground)");">@d.Label</span>
+                                </label>
+                                @if (d.Enabled)
+                                {
+                                    <input type="text" @bind="d.Open" @bind:event="oninput"
+                                           style="width:5.5rem;height:2.5rem;border:1px solid var(--border);border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;font-family:inherit;outline:none;text-align:center;color:var(--foreground);background:var(--card);" />
+                                    <span style="color:var(--muted-foreground);font-size:0.875rem;">–</span>
+                                    <input type="text" @bind="d.Close" @bind:event="oninput"
+                                           style="width:5.5rem;height:2.5rem;border:1px solid var(--border);border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;font-family:inherit;outline:none;text-align:center;color:var(--foreground);background:var(--card);" />
+                                }
+                                else
+                                {
+                                    <span style="font-size:0.875rem;color:var(--muted-foreground);">Closed</span>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div style="margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="@_fieldLabel">Pre-opening prep (min)</label>
+                            <p style="margin:0;font-size:0.75rem;color:var(--muted-foreground);">How many minutes before opening a worker should arrive.</p>
+                            <input type="number" min="0" max="240" class="no-spin" @bind="sched.PrepMinutes" style="@_numInputStyle" />
+                        </div>
+                        <div style="display:grid;gap:0.375rem;">
+                            <label style="@_fieldLabel">Cleanup time (min)</label>
+                            <p style="margin:0;font-size:0.75rem;color:var(--muted-foreground);">Time after closing for cleanup. Last shift must extend that long.</p>
+                            <input type="number" min="0" max="240" class="no-spin" @bind="sched.CleanupMinutes" style="@_numInputStyle" />
+                        </div>
+                    </div>
+
+                    <div style="margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--border);">
+                        <h3 style="margin:0 0 0.25rem;font-size:0.875rem;font-weight:600;color:var(--foreground);">Shift template</h3>
+                        <p style="margin:0 0 0.875rem;font-size:0.75rem;color:var(--muted-foreground);">How many people are needed and how long each shift runs by default.</p>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                            <div style="border:1px solid var(--border);border-radius:0.625rem;padding:0.75rem 0.875rem;background:var(--card);">
+                                <div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.625rem;">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="hsl(38 70% 45%)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                                    <span style="font-size:0.8125rem;font-weight:600;color:var(--foreground);">Morning</span>
+                                </div>
+                                <div style="display:grid;grid-template-columns:auto 1fr;gap:0.5rem 0.625rem;align-items:center;">
+                                    <label style="font-size:0.75rem;color:var(--muted-foreground);">Workers</label>
+                                    <input type="number" min="1" max="20" class="no-spin" @bind="sched.MorningWorkers" style="@_numInputStyle" />
+                                    <label style="font-size:0.75rem;color:var(--muted-foreground);">Length (h)</label>
+                                    <input type="number" min="1" max="14" class="no-spin" @bind="sched.MorningHours" style="@_numInputStyle" />
+                                </div>
+                            </div>
+                            <div style="border:1px solid var(--border);border-radius:0.625rem;padding:0.75rem 0.875rem;background:var(--card);">
+                                <div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.625rem;">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="hsl(245 45% 50%)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                                    <span style="font-size:0.8125rem;font-weight:600;color:var(--foreground);">Evening</span>
+                                </div>
+                                <div style="display:grid;grid-template-columns:auto 1fr;gap:0.5rem 0.625rem;align-items:center;">
+                                    <label style="font-size:0.75rem;color:var(--muted-foreground);">Workers</label>
+                                    <input type="number" min="1" max="20" class="no-spin" @bind="sched.EveningWorkers" style="@_numInputStyle" />
+                                    <label style="font-size:0.75rem;color:var(--muted-foreground);">Length (h)</label>
+                                    <input type="number" min="1" max="14" class="no-spin" @bind="sched.EveningHours" style="@_numInputStyle" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-section">
+                    <h2 style="@_sectionTitle">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+                        Cafés
+                    </h2>
+                    <p style="@_sectionDesc">Pick one of your cafés, edit its name, and tap the swatch to change the calendar accent colour.</p>
+
+                    @{ var editCafe = _cafes.First(c => c.Id == _selectedScheduleCafeId); }
+                    <div style="display:flex;align-items:center;gap:0.625rem;flex-wrap:wrap;">
+                        <select @bind="_selectedScheduleCafeId" style="height:2.5rem;border:1px solid var(--border);border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;font-family:inherit;outline:none;color:var(--foreground);background:var(--card);min-width:9rem;">
+                            @foreach (var c in _cafes.Where(x => x.IsMine))
+                            {
+                                <option value="@c.Id">@c.Name</option>
+                            }
+                        </select>
+                        <button type="button" @onclick="() => _cafeColorPickerOpen = !_cafeColorPickerOpen"
+                                title="Change colour"
+                                style="display:inline-flex;align-items:center;gap:0.5rem;height:2.5rem;padding:0 0.75rem;border:1px solid var(--border);border-radius:0.625rem;background:var(--card);cursor:pointer;flex:none;">
+                            <span style="display:inline-block;width:1rem;height:1rem;border-radius:999px;background:@editCafe.Color;border:1px solid hsl(0 0% 0% / 0.1);"></span>
+                            <span style="font-size:0.8125rem;color:var(--muted-foreground);">Colour</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-foreground);transform:@(_cafeColorPickerOpen ? "rotate(180deg)" : "rotate(0)");transition:transform 0.15s;"><polyline points="6 9 12 15 18 9"/></svg>
+                        </button>
+                    </div>
+
+                    @if (_cafeColorPickerOpen)
+                    {
+                        <div style="margin-top:0.625rem;padding:0.75rem;border:1px solid var(--border);border-radius:0.625rem;background:hsl(102 14% 97%);display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                            @foreach (var swatch in _cafeSwatches)
+                            {
+                                var sw = swatch;
+                                var isSelected = editCafe.Color == sw;
+                                <button type="button" @onclick="() => { editCafe.Color = sw; _cafeColorPickerOpen = false; }" title="@sw"
+                                        style="width:1.75rem;height:1.75rem;border-radius:999px;border:@(isSelected ? "2.5px solid var(--foreground)" : "1px solid hsl(0 0% 0% / 0.1)");background:@sw;cursor:pointer;padding:0;outline:none;"></button>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div style="display:flex;justify-content:flex-end;">
+                    <button type="button" @onclick="Save" style="@_saveBtn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        Save Changes
+                    </button>
+                </div>
+
+            </div>
+        }
+
+    </div>
+</div>
+
+@code {
+    private const string _sectionTitle  = "margin:0 0 0.25rem;font-size:1rem;font-weight:700;display:flex;align-items:center;gap:0.5rem;color:var(--foreground);";
+    private const string _sectionDesc   = "font-size:0.8125rem;color:var(--muted-foreground);margin:0 0 1.25rem;";
+    private const string _numInputStyle = "width:5rem;height:2.5rem;border:1px solid var(--border);border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;font-family:inherit;outline:none;color:var(--foreground);background:var(--card);text-align:center;";
+    private const string _fieldLabel    = "font-size:0.8125rem;font-weight:600;color:var(--foreground);";
+    private const string _fieldInput    = "height:2.5rem;border:1px solid var(--border);border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;font-family:inherit;outline:none;color:var(--foreground);background:var(--card);width:100%;box-sizing:border-box;";
+    private const string _fieldSelect   = "height:2.5rem;border:1px solid var(--border);border-radius:0.625rem;padding:0 0.75rem;font-size:0.875rem;font-family:inherit;outline:none;color:var(--foreground);background:var(--card);width:100%;";
+    private const string _saveBtn       = "display:flex;align-items:center;gap:0.5rem;padding:0.625rem 1.75rem;border:none;border-radius:0.75rem;background:var(--primary);color:var(--primary-foreground);font-size:0.875rem;font-weight:600;cursor:pointer;box-shadow:var(--shadow-soft);";
+
+    private string _tab  = "general";
+    private bool   _saved = false;
+
+    // General Settings state
+    private bool   _autoSchedules          = false;
+    private string _publishMode            = "manual";
+    private int    _autoPublishDeadline    = 5;
+    private bool   _notifyOnChange         = true;
+    private int    _restDayDeadline        = 7;
+    private int    _scheduleDeadline       = 5;
+    private int    _maxShiftLength         = 12;
+    private int    _minRestBetweenShifts   = 11;
+    private int    _minWeeklyRest          = 48;
+    private int    _maxDaysOffPerDay       = 3;
+    private int    _maxVacationPerMonth    = 3;
+    private int    _maxFreeShiftPercent    = 30;
+    private bool   _vacationCarryOver      = false;
+
+    // Seasons — add form state
+    private string         _newSeasonName   = "";
+    private string         _newSeasonType   = "low";
+    private readonly HashSet<int> _newSeasonMonths = [];
+
+    // Seasons — inline edit state
+    private string?        _editSeasonId;
+    private string         _editName  = "";
+    private string         _editType  = "low";
+    private readonly HashSet<int> _editMonths = [];
+
+    // Company Settings state
+    private readonly string[] _companyTypes = ["Restaurant", "Retail", "Office", "Warehouse", "Service", "Other"];
+    private readonly string[] _currencies   = ["EUR", "USD", "GBP", "SEK", "NOK"];
+    private readonly string[] _timezones    = ["Europe/Tallinn", "Europe/Helsinki", "Europe/Riga", "Europe/Vilnius", "UTC"];
+
+    private CompanyInfo _company = new()
+    {
+        Name         = "Sunny Café",
+        Type         = "Restaurant",
+        Description  = "Neighborhood coffee shop with rotating teams.",
+        ContactEmail = "info@sunnycafe.ee",
+        Phone        = "+372 5555 0000",
+        Currency     = "EUR",
+        Timezone     = "Europe/Tallinn",
+        PayDay       = 10,
+        Country      = "Estonia",
+        City         = "Tallinn",
+        Street       = "Telliskivi 60a",
+        PostalCode   = "10412",
+        OperatingDays =
+        [
+            new() { Key="monday",    Label="Monday",    Enabled=true,  Open="09:00", Close="17:00" },
+            new() { Key="tuesday",   Label="Tuesday",   Enabled=true,  Open="09:00", Close="17:00" },
+            new() { Key="wednesday", Label="Wednesday", Enabled=true,  Open="09:00", Close="17:00" },
+            new() { Key="thursday",  Label="Thursday",  Enabled=true,  Open="09:00", Close="17:00" },
+            new() { Key="friday",    Label="Friday",    Enabled=true,  Open="09:00", Close="17:00" },
+            new() { Key="saturday",  Label="Saturday",  Enabled=false, Open="10:00", Close="16:00" },
+            new() { Key="sunday",    Label="Sunday",    Enabled=false, Open="10:00", Close="16:00" },
+        ],
+        PrepMinutes    = 15,
+        CleanupMinutes = 60,
+    };
+
+    private static readonly string[] _cafeSwatches =
+    [
+        "hsl(180 55% 45%)", "hsl(28 80% 55%)", "hsl(245 55% 60%)",
+        "hsl(340 65% 58%)", "hsl(80 50% 45%)",  "hsl(195 65% 50%)",
+    ];
+
+    private List<CafeSetting> _cafes =
+    [
+        new() { Id="volta",      Name="Volta",      Color="hsl(180 55% 45%)", IsMine=true,  Schedule=DefaultSchedule(open:"08:00", close:"22:00") },
+        new() { Id="viru",       Name="Viru",       Color="hsl(28 80% 55%)",  IsMine=true,  Schedule=DefaultSchedule(open:"09:00", close:"21:00") },
+        new() { Id="harju",      Name="Harju",      Color="hsl(245 55% 60%)", IsMine=true,  Schedule=DefaultSchedule(open:"07:30", close:"20:00") },
+        new() { Id="kriisu",     Name="Kriisu",     Color="hsl(340 65% 58%)", IsMine=false },
+        new() { Id="telliskivi", Name="Telliskivi", Color="hsl(80 50% 45%)",  IsMine=false },
+        new() { Id="rotermann",  Name="Rotermann",  Color="hsl(195 65% 50%)", IsMine=false },
+    ];
+
+    private string _selectedScheduleCafeId = "volta";
+    private bool _cafeColorPickerOpen = false;
+
+    private CafeSchedule SelectedSchedule
+        => _cafes.First(c => c.Id == _selectedScheduleCafeId).Schedule!;
+
+    private static CafeSchedule DefaultSchedule(string open, string close) => new()
+    {
+        OperatingDays =
+        [
+            new() { Key="monday",    Label="Monday",    Enabled=true,  Open=open, Close=close },
+            new() { Key="tuesday",   Label="Tuesday",   Enabled=true,  Open=open, Close=close },
+            new() { Key="wednesday", Label="Wednesday", Enabled=true,  Open=open, Close=close },
+            new() { Key="thursday",  Label="Thursday",  Enabled=true,  Open=open, Close=close },
+            new() { Key="friday",    Label="Friday",    Enabled=true,  Open=open, Close=close },
+            new() { Key="saturday",  Label="Saturday",  Enabled=false, Open="10:00", Close="16:00" },
+            new() { Key="sunday",    Label="Sunday",    Enabled=false, Open="10:00", Close="16:00" },
+        ],
+        PrepMinutes      = 15,
+        CleanupMinutes   = 60,
+        MorningWorkers   = 2,
+        MorningHours     = 6,
+        EveningWorkers   = 3,
+        EveningHours     = 8,
+    };
+
+    private sealed class CafeSetting
+    {
+        public string Id     { get; set; } = string.Empty;
+        public string Name   { get; set; } = string.Empty;
+        public string Color  { get; set; } = string.Empty;
+        public bool   IsMine { get; set; }
+        public CafeSchedule? Schedule { get; set; }
+    }
+
+    private sealed class CafeSchedule
+    {
+        public List<OperatingDay> OperatingDays { get; set; } = [];
+        public int PrepMinutes      { get; set; } = 15;
+        public int CleanupMinutes   { get; set; } = 60;
+        public int MorningWorkers   { get; set; } = 2;
+        public int MorningHours     { get; set; } = 6;
+        public int EveningWorkers   { get; set; } = 3;
+        public int EveningHours     { get; set; } = 8;
+    }
+
+    private async Task Save()
+    {
+        // Snapshot current UI state into the API DTOs and persist both.
+        var settings = new EstablishmentSettings
+        {
+            AllowAutoSchedules             = _autoSchedules,
+            SchedulePublishMode            = _publishMode,
+            AutoPublishDeadlineDays        = _autoPublishDeadline,
+            NotifyOnScheduleChange         = _notifyOnChange,
+            RestDayDeadlineDay             = _restDayDeadline,
+            SchedulePublicationDeadlineDay = _scheduleDeadline,
+            MaxShiftHours                  = _maxShiftLength,
+            MinRestBetweenShiftsHours      = _minRestBetweenShifts,
+            MinWeeklyRestHours             = _minWeeklyRest,
+            MaxDaysOffPerDay               = _maxDaysOffPerDay,
+            MaxVacationsPerMonth           = _maxVacationPerMonth,
+            FreeShiftAllocationPercent     = _maxFreeShiftPercent,
+            VacationCarryOver              = _vacationCarryOver,
+        };
+
+        var company = new CompanyInfoUpdate
+        {
+            Name         = _company.Name,
+            Type         = _company.Type,
+            Description  = _company.Description,
+            ContactEmail = _company.ContactEmail,
+            Phone        = _company.Phone,
+            Currency     = _company.Currency,
+            TimeZone     = _company.Timezone,
+            PayDay       = _company.PayDay,
+            Country      = _company.Country,
+            County       = _company.County,
+            City         = _company.City,
+            StateRegion  = _company.StateRegion,
+            Street       = _company.Street,
+            HouseNo      = _company.HouseNo,
+            Apartment    = _company.Apartment,
+            PostalCode   = _company.PostalCode,
+            OperatingDays = _company.OperatingDays
+                .Select(d => new OperatingDayUpdate { Key = d.Key, Enabled = d.Enabled, Open = d.Open, Close = d.Close })
+                .ToList(),
+        };
+
+        try
+        {
+            await CompanyClient.SaveSchedulingSettingsAsync(settings);
+            await CompanyClient.SaveCompanyInfoAsync(company);
+            _saved = true;
+        }
+        catch
+        {
+            // Backend save failed — keep UI state, don't show success indicator.
+            _saved = false;
+        }
+    }
+
+    private void ToggleNewSeasonMonth(int month)
+    {
+        if (!_newSeasonMonths.Add(month)) _newSeasonMonths.Remove(month);
+    }
+
+    private void AddSeason()
+    {
+        if (string.IsNullOrWhiteSpace(_newSeasonName) || _newSeasonMonths.Count == 0) return;
+        SeasonService.Add(new Frontend.Web.Services.Season
+        {
+            Name = _newSeasonName.Trim(),
+            Type = _newSeasonType,
+            Months = _newSeasonMonths.OrderBy(m => m).ToList()
+        });
+        _newSeasonName = "";
+        _newSeasonType = "low";
+        _newSeasonMonths.Clear();
+    }
+
+    private void RemoveSeason(string id) => SeasonService.Remove(id);
+
+    private void StartEditSeason(Frontend.Web.Services.Season s)
+    {
+        _editSeasonId = s.Id;
+        _editName     = s.Name;
+        _editType     = s.Type;
+        _editMonths.Clear();
+        foreach (var m in s.Months) _editMonths.Add(m);
+    }
+
+    private void CancelEditSeason()
+    {
+        _editSeasonId = null;
+        _editName = "";
+        _editType = "low";
+        _editMonths.Clear();
+    }
+
+    private void ToggleEditMonth(int month)
+    {
+        if (!_editMonths.Add(month)) _editMonths.Remove(month);
+    }
+
+    private void SaveEditSeason()
+    {
+        if (_editSeasonId is null) return;
+        if (string.IsNullOrWhiteSpace(_editName) || _editMonths.Count == 0) return;
+        SeasonService.Update(new Frontend.Web.Services.Season
+        {
+            Id     = _editSeasonId,
+            Name   = _editName.Trim(),
+            Type   = _editType,
+            Months = _editMonths.OrderBy(m => m).ToList()
+        });
+        CancelEditSeason();
+    }
+
+    protected override void OnInitialized()
+    {
+        SeasonService.OnChange += StateHasChanged;
+        DisplayPrefs.OnChange  += StateHasChanged;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Load scheduling settings + company info from backend.
+        // If either fails or returns null (e.g. no establishment selected yet),
+        // the form keeps its mock-seeded defaults so the UI never goes blank.
+        try
+        {
+            var settings = await CompanyClient.GetEstablishmentSettingsAsync();
+            if (settings is not null) ApplyServerSettings(settings);
+        }
+        catch { /* keep defaults */ }
+
+        try
+        {
+            var company = await CompanyClient.GetCompanyInfoAsync();
+            if (company is not null) ApplyServerCompanyInfo(company);
+        }
+        catch { /* keep defaults */ }
+    }
+
+    private void ApplyServerSettings(EstablishmentSettings s)
+    {
+        _autoSchedules         = s.AllowAutoSchedules;
+        _publishMode           = string.IsNullOrEmpty(s.SchedulePublishMode) ? _publishMode : s.SchedulePublishMode;
+        _autoPublishDeadline   = s.AutoPublishDeadlineDays;
+        _notifyOnChange        = s.NotifyOnScheduleChange;
+        _restDayDeadline       = s.RestDayDeadlineDay;
+        _scheduleDeadline      = s.SchedulePublicationDeadlineDay;
+        _maxShiftLength        = s.MaxShiftHours;
+        _minRestBetweenShifts  = s.MinRestBetweenShiftsHours;
+        _minWeeklyRest         = s.MinWeeklyRestHours;
+        _maxDaysOffPerDay      = s.MaxDaysOffPerDay;
+        _maxVacationPerMonth   = s.MaxVacationsPerMonth;
+        _maxFreeShiftPercent   = s.FreeShiftAllocationPercent;
+        _vacationCarryOver     = s.VacationCarryOver;
+    }
+
+    private void ApplyServerCompanyInfo(CompanyInfoUpdate c)
+    {
+        _company.Name         = c.Name;
+        _company.Type         = string.IsNullOrEmpty(c.Type) ? _company.Type : c.Type;
+        _company.Description  = c.Description;
+        _company.ContactEmail = c.ContactEmail;
+        _company.Phone        = c.Phone;
+        _company.Currency     = string.IsNullOrEmpty(c.Currency) ? _company.Currency : c.Currency;
+        _company.Timezone     = string.IsNullOrEmpty(c.TimeZone) ? _company.Timezone : c.TimeZone;
+        _company.PayDay       = c.PayDay > 0 ? c.PayDay : _company.PayDay;
+        _company.Country      = c.Country;
+        _company.County       = c.County;
+        _company.City         = c.City;
+        _company.StateRegion  = c.StateRegion;
+        _company.Street       = c.Street;
+        _company.HouseNo      = c.HouseNo;
+        _company.Apartment    = c.Apartment;
+        _company.PostalCode   = c.PostalCode;
+
+        if (c.OperatingDays.Count > 0)
+        {
+            // Replace by key so mock days the server doesn't return are dropped
+            var byKey = _company.OperatingDays.ToDictionary(d => d.Key, d => d, StringComparer.OrdinalIgnoreCase);
+            foreach (var day in c.OperatingDays)
+            {
+                if (byKey.TryGetValue(day.Key, out var existing))
+                {
+                    existing.Enabled = day.Enabled;
+                    existing.Open    = string.IsNullOrEmpty(day.Open)  ? existing.Open  : day.Open;
+                    existing.Close   = string.IsNullOrEmpty(day.Close) ? existing.Close : day.Close;
+                }
+            }
+        }
+    }
+    public void Dispose()
+    {
+        SeasonService.OnChange -= StateHasChanged;
+        DisplayPrefs.OnChange  -= StateHasChanged;
+    }
+
+    private RenderFragment ToggleRow(string label, string desc, bool value, Action<bool> onChange) =>
+        @<div class="settings-row">
+            <div>
+                <p class="settings-row-label">@label</p>
+                <p class="settings-row-desc">@desc</p>
+            </div>
+            <label class="switch">
+                <input type="checkbox" checked="@value" @onchange="e => onChange((bool)(e.Value ?? false))" />
+                <span class="switch-track"></span>
+                <span class="switch-thumb"></span>
+            </label>
+        </div>;
+
+    private sealed class CompanyInfo
+    {
+        public string Name          { get; set; } = string.Empty;
+        public string Type          { get; set; } = string.Empty;
+        public string Description   { get; set; } = string.Empty;
+        public string ContactEmail  { get; set; } = string.Empty;
+        public string Phone         { get; set; } = string.Empty;
+        public string Currency      { get; set; } = "EUR";
+        public string Timezone      { get; set; } = "Europe/Tallinn";
+        public int    PayDay        { get; set; } = 10;
+        public string Country       { get; set; } = string.Empty;
+        public string County        { get; set; } = string.Empty;
+        public string City          { get; set; } = string.Empty;
+        public string StateRegion   { get; set; } = string.Empty;
+        public string Street        { get; set; } = string.Empty;
+        public string HouseNo       { get; set; } = string.Empty;
+        public string Apartment     { get; set; } = string.Empty;
+        public string PostalCode    { get; set; } = string.Empty;
+        public List<OperatingDay> OperatingDays { get; set; } = [];
+        public int PrepMinutes    { get; set; } = 15;
+        public int CleanupMinutes { get; set; } = 60;
+    }
+
+    private sealed class OperatingDay
+    {
+        public string Key     { get; set; } = string.Empty;
+        public string Label   { get; set; } = string.Empty;
+        public bool   Enabled { get; set; }
+        public string Open    { get; set; } = string.Empty;
+        public string Close   { get; set; } = string.Empty;
+    }
+}

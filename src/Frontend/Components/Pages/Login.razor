@@ -1,0 +1,470 @@
+@page "/login"
+@page "/"
+@layout Layout.AuthLayout
+@inject NavigationManager Nav
+@inject graafikud.Services.AuthService AuthService
+@implements IDisposable
+
+<div style="min-height:100vh;background:var(--background);display:flex;flex-direction:column;overflow-y:auto">
+
+    <!-- Top bar -->
+    <header style="background:var(--card);border-bottom:1px solid var(--border);padding:0.75rem 1.5rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20">
+        <div style="display:flex;align-items:center;gap:0.5rem">
+            <div style="width:2rem;height:2rem;border-radius:0.5rem;background:linear-gradient(135deg,var(--primary),hsl(123,20%,60%));display:flex;align-items:center;justify-content:center;color:var(--primary-foreground);font-weight:700">B</div>
+            <span style="font-weight:700;font-size:1.125rem;color:var(--foreground)">Buka</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.5rem">
+            <div style="position:relative">
+                <button class="btn btn-ghost btn-sm" @onclick="() => _langOpen = !_langOpen">
+                    <Icon Name="globe" Size="14" />
+                    <span style="font-size:0.8125rem">@(_languages.FirstOrDefault(l=>l.Code==_lang) is var lang && lang.Code != null ? lang.Label : "English")</span>
+                    <Icon Name="chevron-down" Size="12" />
+                </button>
+                @if (_langOpen)
+                {
+                    <div class="dropdown-menu" style="right:0;top:calc(100% + 4px);min-width:9rem">
+                        @foreach (var l in _languages)
+                        {
+                            <button class="dropdown-item" @onclick="()=>{ _lang=l.Code; _langOpen=false; }">
+                                <span>@l.Flag</span><span>@l.Label</span>
+                            </button>
+                        }
+                    </div>
+                    <div style="position:fixed;inset:0;z-index:-1" @onclick="() => _langOpen = false"></div>
+                }
+            </div>
+            <ThemeToggle />
+        </div>
+    </header>
+
+    <!-- Content -->
+    <div style="flex:1;display:flex;flex-direction:column">
+
+        @if (_view == "login" || _view == "register" || _view == "forgot" || _view == "verify")
+        {
+            <!-- Hero banner — only on login view -->
+            @if (_view == "login")
+            {
+                <div style="background:linear-gradient(135deg,hsl(2,24%,88%),hsl(123,25%,85%));padding:2.5rem 1.5rem 2rem">
+                    <div style="max-width:38rem;margin:0 auto">
+                        <p style="text-transform:uppercase;letter-spacing:0.15em;font-size:0.7rem;color:hsl(123,25%,35%);font-weight:600;margin-bottom:0.5rem">Smart Scheduling</p>
+                        <h1 style="font-size:clamp(1.6rem,4vw,2.25rem);font-weight:700;color:var(--foreground);line-height:1.2;margin-bottom:0.75rem">Simplify your team's schedule</h1>
+                        <p style="color:var(--muted-foreground);font-size:0.9375rem;margin-bottom:1.25rem">Manage shifts, track attendance, handle requests and view analytics — all in one place.</p>
+                        <div style="display:flex;flex-wrap:wrap;gap:0.5rem 1.25rem">
+                            @foreach (var f in new[]{"Shift management","Salary tracking","Vacation requests","Team analytics"})
+                            {
+                                <div style="display:flex;align-items:center;gap:0.375rem;font-size:0.8125rem;color:var(--foreground)">
+                                    <Icon Name="check" Size="13" Style="color:hsl(123,30%,40%)" /><span>@f</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- Auth form card -->
+            <div style="display:flex;align-items:center;justify-content:center;padding:2.5rem 1rem;flex:1">
+                <div style="width:100%;max-width:26rem">
+
+                    @if (_view == "login")
+                    {
+                        <!-- LOGIN FORM -->
+                        <div style="text-align:center;margin-bottom:1.75rem">
+                            <h2 style="font-size:1.5rem;font-weight:700;color:var(--foreground);margin-bottom:0.25rem">Welcome back</h2>
+                            <p style="color:var(--muted-foreground);font-size:0.9375rem">Sign in to your account</p>
+                        </div>
+                        <div class="card card-xl" style="padding:1.75rem">
+                            <div class="space-y-4">
+                                <div class="form-group">
+                                    <label class="form-label">Email</label>
+                                    <div class="input-wrapper">
+                                        <span class="input-icon"><Icon Name="mail" Size="15" /></span>
+                                        <input class="form-input" type="email" placeholder="you@example.com" @bind="_loginEmail" @bind:event="oninput" />
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <div style="display:flex;justify-content:space-between;align-items:center">
+                                        <label class="form-label">Password</label>
+                                        <button style="font-size:0.8125rem;color:var(--primary-foreground);font-weight:500;color:hsl(123,25%,40%)" @onclick="GoToForgot">Forgot password?</button>
+                                    </div>
+                                    <div class="input-wrapper">
+                                        <span class="input-icon"><Icon Name="lock" Size="15" /></span>
+                                        <input class="form-input" type="@(_showPwd ? "text" : "password")" placeholder="••••••••" @bind="_loginPwd" @bind:event="oninput" style="padding-right:2.75rem" />
+                                        <button class="input-icon-right" style="cursor:pointer;background:none;border:none;color:var(--muted-foreground)" @onclick="() => _showPwd = !_showPwd">
+                                            <Icon Name="@(_showPwd ? "eye-off" : "eye")" Size="15" />
+                                        </button>
+                                    </div>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:0.5rem">
+                                    <input type="checkbox" id="remember" @bind="_remember" style="width:1rem;height:1rem;cursor:pointer" />
+                                    <label for="remember" style="font-size:0.875rem;color:var(--muted-foreground);cursor:pointer">Remember me</label>
+                                </div>
+                                @if (!string.IsNullOrEmpty(_error))
+                                {
+                                    <p style="font-size:0.8125rem;color:var(--destructive);padding:0.625rem 0.875rem;background:hsla(0,72%,51%,0.08);border-radius:0.5rem">@_error</p>
+                                }
+                                <button class="btn btn-gradient btn-full" style="height:2.75rem" @onclick="HandleLogin" disabled="@_loading">
+                                    @(_loading ? "Signing in…" : "Sign in")
+                                </button>
+                                <div style="position:relative;text-align:center;color:var(--muted-foreground);font-size:0.8125rem">
+                                    <span style="background:var(--card);padding:0 0.75rem;position:relative;z-index:1">or continue with</span>
+                                    <div style="position:absolute;top:50%;left:0;right:0;height:1px;background:var(--border)"></div>
+                                </div>
+                                <button class="btn btn-outline btn-full" style="height:2.75rem;gap:0.5rem">
+                                    <svg width="16" height="16" viewBox="0 0 24 24">
+                                        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                                        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                                        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                                        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                                    </svg>
+                                    <span>Continue with Google</span>
+                                </button>
+                            </div>
+                        </div>
+                        <p style="text-align:center;margin-top:1.25rem;font-size:0.875rem;color:var(--muted-foreground)">
+                            Don't have an account?
+                            <button style="color:hsl(123,25%,40%);font-weight:600;background:none;border:none;cursor:pointer;font-family:inherit;font-size:inherit" @onclick="GoToRegister">Sign up</button>
+                        </p>
+                    }
+
+                    else if (_view == "register")
+                    {
+                        <!-- REGISTER FORM -->
+                        <div style="text-align:center;margin-bottom:1.75rem">
+                            <h2 style="font-size:1.5rem;font-weight:700;color:var(--foreground);margin-bottom:0.25rem">Create account</h2>
+                            <p style="color:var(--muted-foreground);font-size:0.9375rem">Join Buka today</p>
+                        </div>
+                        <div class="card card-xl" style="padding:1.75rem">
+                            <div class="space-y-4">
+                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+                                    <div class="form-group">
+                                        <label class="form-label">First name</label>
+                                        <input class="form-input" placeholder="Jane" @bind="_regFirst" @bind:event="oninput" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Last name</label>
+                                        <input class="form-input" placeholder="Doe" @bind="_regLast" @bind:event="oninput" />
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Email</label>
+                                    <div class="input-wrapper">
+                                        <span class="input-icon"><Icon Name="mail" Size="15" /></span>
+                                        <input class="form-input" type="email" placeholder="you@example.com" @bind="_regEmail" @bind:event="oninput" />
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Password</label>
+                                    <div class="input-wrapper">
+                                        <span class="input-icon"><Icon Name="lock" Size="15" /></span>
+                                        <input class="form-input" type="@(_showPwd ? "text" : "password")" placeholder="Min. 12 characters" @bind="_regPwd" @bind:event="oninput" style="padding-right:2.75rem" />
+                                        <button class="input-icon-right" style="cursor:pointer;background:none;border:none;color:var(--muted-foreground)" @onclick="() => _showPwd = !_showPwd">
+                                            <Icon Name="@(_showPwd ? "eye-off" : "eye")" Size="15" />
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Confirm password</label>
+                                    <input class="form-input @(_regConfirm.Length > 0 && _regConfirm != _regPwd ? "error" : "")"
+                                           type="password" placeholder="••••••••" @bind="_regConfirm" @bind:event="oninput" />
+                                    @if (_regConfirm.Length > 0 && _regConfirm != _regPwd)
+                                    {
+                                        <span class="form-error">Passwords do not match</span>
+                                    }
+                                </div>
+                                @if (!string.IsNullOrEmpty(_error))
+                                {
+                                    <p style="font-size:0.8125rem;color:var(--destructive);padding:0.625rem 0.875rem;background:hsla(0,72%,51%,0.08);border-radius:0.5rem">@_error</p>
+                                }
+                                <button class="btn btn-gradient btn-full" style="height:2.75rem" @onclick="HandleRegister" disabled="@_loading">
+                                    @(_loading ? "Creating account…" : "Create account")
+                                </button>
+                            </div>
+                        </div>
+                        <p style="text-align:center;margin-top:1.25rem;font-size:0.875rem;color:var(--muted-foreground)">
+                            Already have an account?
+                            <button style="color:hsl(123,25%,40%);font-weight:600;background:none;border:none;cursor:pointer;font-family:inherit;font-size:inherit" @onclick="GoToLogin">Sign in</button>
+                        </p>
+                    }
+
+                    else if (_view == "forgot")
+                    {
+                        <!-- FORGOT PASSWORD FORM -->
+                        <div style="text-align:center;margin-bottom:1.75rem">
+                            <div style="width:3.5rem;height:3.5rem;border-radius:1rem;background:linear-gradient(135deg,var(--primary),hsl(123,20%,60%));display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;color:var(--primary-foreground)">
+                                <Icon Name="mail" Size="22" />
+                            </div>
+                            <h2 style="font-size:1.5rem;font-weight:700;color:var(--foreground);margin-bottom:0.25rem">Reset password</h2>
+                            <p style="color:var(--muted-foreground);font-size:0.9375rem">Enter your email and we'll send a code</p>
+                        </div>
+                        <div class="card card-xl" style="padding:1.75rem">
+                            <div class="space-y-4">
+                                <div class="form-group">
+                                    <label class="form-label">Email address</label>
+                                    <div class="input-wrapper">
+                                        <span class="input-icon"><Icon Name="mail" Size="15" /></span>
+                                        <input class="form-input" type="email" placeholder="you@example.com" @bind="_forgotEmail" @bind:event="oninput" />
+                                    </div>
+                                </div>
+                                @if (!string.IsNullOrEmpty(_error))
+                                {
+                                    <p style="font-size:0.8125rem;color:var(--destructive)">@_error</p>
+                                }
+                                <button class="btn btn-gradient btn-full" style="height:2.75rem" @onclick="HandleForgot">Send code</button>
+                            </div>
+                        </div>
+                        <button style="display:flex;align-items:center;gap:0.5rem;font-size:0.875rem;color:var(--muted-foreground);background:none;border:none;cursor:pointer;margin:1.25rem auto 0;font-family:inherit" @onclick="GoToLogin">
+                            <Icon Name="arrow-left" Size="15" />Back to sign in
+                        </button>
+                    }
+
+                    else if (_view == "verify")
+                    {
+                        <!-- VERIFY CODE -->
+                        <div style="text-align:center;margin-bottom:1.75rem">
+                            <div style="width:3.5rem;height:3.5rem;border-radius:1rem;background:hsla(123,25%,78%,0.15);display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;color:hsl(123,25%,40%)">
+                                <Icon Name="shield-check" Size="22" />
+                            </div>
+                            <h2 style="font-size:1.5rem;font-weight:700;color:var(--foreground);margin-bottom:0.25rem">Verify your email</h2>
+                            <p style="color:var(--muted-foreground);font-size:0.9375rem">Enter the 6-digit code sent to @_pendingEmail</p>
+                        </div>
+                        <div class="card card-xl" style="padding:1.75rem">
+                            <div class="space-y-4">
+                                <div class="form-group">
+                                    <label class="form-label" style="text-align:center;display:block">Verification code</label>
+                                    <input class="form-input" placeholder="000000" maxlength="6"
+                                           style="text-align:center;font-size:1.5rem;font-weight:700;letter-spacing:0.3em;height:3.5rem"
+                                           @bind="_verifyCode" @bind:event="oninput" />
+                                </div>
+                                <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8125rem">
+                                    <span style="color:var(--muted-foreground)">Code expires in @FormatTime(_timeLeft)</span>
+                                    <button style="color:hsl(123,25%,40%);background:none;border:none;cursor:pointer;font-family:inherit;font-size:inherit;font-weight:500;@(_canResend ? "" : "opacity:0.4;cursor:not-allowed")"
+                                            disabled="@(!_canResend)" @onclick="ResendCode">Resend</button>
+                                </div>
+                                @if (!string.IsNullOrEmpty(_error))
+                                {
+                                    <p style="font-size:0.8125rem;color:var(--destructive)">@_error</p>
+                                }
+                                <button class="btn btn-gradient btn-full" style="height:2.75rem" @onclick="HandleVerify" disabled="@_loading">
+                                    @(_loading ? "Verifying…" : "Verify")
+                                </button>
+                            </div>
+                        </div>
+                        <button style="display:flex;align-items:center;gap:0.5rem;font-size:0.875rem;color:var(--muted-foreground);background:none;border:none;cursor:pointer;margin:1.25rem auto 0;font-family:inherit" @onclick="GoToLogin">
+                            <Icon Name="arrow-left" Size="15" />Back to sign in
+                        </button>
+                    }
+
+                </div>
+            </div>
+
+            <!-- Pricing & Team (login view only) -->
+            @if (_view == "login")
+            {
+                <div style="background:var(--card);border-top:1px solid var(--border);padding:3rem 1.5rem">
+                    <h2 style="font-size:1.375rem;font-weight:700;text-align:center;margin-bottom:0.375rem;color:var(--foreground)">Simple pricing</h2>
+                    <p style="text-align:center;color:var(--muted-foreground);margin-bottom:2rem">Per employee, per month</p>
+                    <div style="max-width:56rem;margin:0 auto;display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+                        @foreach (var plan in _pricingPlans)
+                        {
+                            <div style="position:relative;background:var(--background);border:@(plan.Highlighted ? "2px solid var(--primary)" : "1px solid var(--border)");border-radius:1rem;padding:1.5rem">
+                                @if (plan.Highlighted)
+                                {
+                                    <div style="position:absolute;top:-0.75rem;left:50%;transform:translateX(-50%);background:var(--primary);color:var(--primary-foreground);font-size:0.625rem;font-weight:700;padding:0.2rem 0.75rem;border-radius:9999px;white-space:nowrap">MOST POPULAR</div>
+                                }
+                                <div style="font-weight:600;font-size:0.9375rem;color:var(--foreground);margin-bottom:0.25rem">@plan.Name</div>
+                                <div style="font-size:1.75rem;font-weight:700;color:var(--foreground);margin-bottom:0.25rem">@plan.Price<span style="font-size:0.8125rem;font-weight:400;color:var(--muted-foreground)">/mo</span></div>
+                                <p style="font-size:0.8rem;color:var(--muted-foreground);margin-bottom:1rem">@plan.Description</p>
+                                <div style="display:flex;flex-direction:column;gap:0.375rem;margin-bottom:1.25rem">
+                                    @foreach (var f in plan.Features) {
+                                        <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.8rem;color:var(--foreground)"><Icon Name="check" Size="12" Style="color:var(--success);flex-shrink:0"/><span>@f</span></div>
+                                    }
+                                </div>
+                                <button class="btn @(plan.Highlighted ? "btn-gradient" : "btn-outline") btn-full btn-sm">@plan.Cta</button>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div style="padding:2.5rem 1.5rem;border-top:1px solid var(--border)">
+                    <h2 style="font-size:1.25rem;font-weight:700;text-align:center;margin-bottom:1.5rem;color:var(--foreground)">Meet the team</h2>
+                    <div style="max-width:48rem;margin:0 auto;display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+                        @foreach (var m in _team)
+                        {
+                            <div style="background:var(--card);border:1px solid var(--border);border-radius:1rem;padding:1.25rem;display:flex;flex-direction:column;align-items:center;text-align:center;gap:0.375rem">
+                                <div class="avatar avatar-lg" style="background:@m.BgColor;color:@m.TextColor">@m.Initials</div>
+                                <div style="font-weight:600;font-size:0.875rem;color:var(--foreground)">@m.Name</div>
+                                <div style="font-size:0.75rem;color:var(--muted-foreground)">@m.Role</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    private string _view = "login";
+    private bool _langOpen;
+    private string _lang = "en";
+
+    // Login
+    private string _loginEmail = "";
+    private string _loginPwd = "";
+    private bool _showPwd;
+    private bool _remember;
+
+    // Register
+    private string _regFirst = "";
+    private string _regLast = "";
+    private string _regEmail = "";
+    private string _regPwd = "";
+    private string _regConfirm = "";
+
+    // Forgot
+    private string _forgotEmail = "";
+
+    // Verify
+    private string _verifyCode = "";
+    private int _timeLeft = 900;
+    private bool _canResend;
+    private System.Threading.Timer? _timer;
+
+    private string _error = "";
+    private bool _loading;
+
+    // Stored between register/login → verify steps
+    private string? _pendingUserId;
+    private string? _pendingEmail;
+    private int _pendingPurpose; // 0 = SignupEmailConfirm, 1 = LoginVerification
+
+    private readonly List<(string Code, string Label, string Flag)> _languages = new()
+    {
+        ("en","English","🇬🇧"),("et","Eesti keel","🇪🇪"),("fi","Suomi","🇫🇮"),("de","Deutsch","🇩🇪"),
+    };
+
+    private readonly List<PricingPlan> _pricingPlans = new()
+    {
+        new("Starter","€3","Everything you need to get started","Start free trial",false,
+            new[]{"Basic Scheduling","Basic Timesheets","Up to 10 employees","Email support","Shift swap requests"}),
+        new("Business","€5.50","Advanced tools to streamline operations","Start free trial",true,
+            new[]{"Advanced Scheduling","Timesheet Auto Approval","Unlimited employees","Priority support","Advanced reporting","Multi-location"}),
+        new("Enterprise","€8","Complete control & insights","Contact us",false,
+            new[]{"Everything in Business","Custom access levels","API access","Dedicated account manager","Custom integrations","SLA guarantee"}),
+    };
+
+    private readonly List<TeamMember> _team = new()
+    {
+        new("Kreete Keres","HR & People Operations","KK","hsl(2,24%,88%)","hsl(0,60%,40%)"),
+        new("Johannes Vuuk","Lead Developer","JV","hsl(213,80%,88%)","hsl(213,60%,35%)"),
+        new("Sten Kuusik","Product Designer","SK","hsl(38,80%,88%)","hsl(38,60%,35%)"),
+        new("Demi Heinsoo","Business Analyst","DH","hsl(143,50%,88%)","hsl(143,40%,30%)"),
+    };
+
+    private void SetView(string v) { _view = v; _error = ""; }
+    private void GoToLogin()    => SetView("login");
+    private void GoToRegister() => SetView("register");
+    private void GoToForgot()   => SetView("forgot");
+    private void GoToVerify()   => SetView("verify");
+
+    private async Task HandleLogin()
+    {
+        if (string.IsNullOrWhiteSpace(_loginEmail) || string.IsNullOrWhiteSpace(_loginPwd))
+        { _error = "Please fill in all fields."; return; }
+        _loading = true; _error = "";
+        var (success, requiresEmail, userId, message) = await AuthService.Login(_loginEmail, _loginPwd, _remember);
+        _loading = false;
+        if (success && !requiresEmail)
+        {
+            Nav.NavigateTo("/my-businesses");
+            return;
+        }
+        if (requiresEmail && userId != null)
+        {
+            _pendingUserId = userId;
+            _pendingEmail = _loginEmail;
+            _pendingPurpose = 1; // LoginVerification
+            StartVerifyTimer();
+            SetView("verify");
+            return;
+        }
+        _error = message;
+    }
+
+    private async Task HandleRegister()
+    {
+        if (string.IsNullOrWhiteSpace(_regFirst) || string.IsNullOrWhiteSpace(_regEmail) || string.IsNullOrWhiteSpace(_regPwd))
+        { _error = "Please fill in all required fields."; return; }
+        if (_regPwd.Length < 12) { _error = "Password must be at least 12 characters."; return; }
+        if (_regPwd != _regConfirm) { _error = "Passwords do not match."; return; }
+        _loading = true; _error = "";
+        var (success, requiresEmail, userId, message) = await AuthService.Register(_regEmail, _regPwd, _regFirst, _regLast);
+        _loading = false;
+        if (success)
+        {
+            _pendingUserId = userId;
+            _pendingEmail = _regEmail;
+            _pendingPurpose = 0; // SignupEmailConfirm
+            StartVerifyTimer();
+            SetView("verify");
+            return;
+        }
+        _error = message;
+    }
+
+    private void HandleForgot()
+    {
+        if (string.IsNullOrWhiteSpace(_forgotEmail)) { _error = "Please enter your email."; return; }
+        StartVerifyTimer();
+        SetView("verify");
+    }
+
+    private async Task HandleVerify()
+    {
+        if (_verifyCode.Length != 6) { _error = "Please enter the 6-digit code."; return; }
+        if (string.IsNullOrEmpty(_pendingUserId)) { _error = "Session expired. Please start over."; return; }
+        _loading = true; _error = "";
+        var (success, message) = await AuthService.VerifyEmail(_pendingUserId, _verifyCode, _pendingPurpose, _remember);
+        _loading = false;
+        if (success)
+        {
+            _timer?.Dispose();
+            Nav.NavigateTo("/my-businesses");
+            return;
+        }
+        _error = message;
+    }
+
+    private void ResendCode()
+    {
+        if (!_canResend) return;
+        _timeLeft = 900;
+        _canResend = false;
+        _verifyCode = "";
+        StartVerifyTimer();
+    }
+
+    private void StartVerifyTimer()
+    {
+        _timer?.Dispose();
+        _timeLeft = 900;
+        _canResend = false;
+        _timer = new System.Threading.Timer(_ =>
+        {
+            InvokeAsync(() =>
+            {
+                if (_timeLeft > 0) _timeLeft--;
+                else { _canResend = true; _timer?.Dispose(); }
+                StateHasChanged();
+            });
+        }, null, 1000, 1000);
+    }
+
+    private string FormatTime(int s) => $"{s / 60:D2}:{s % 60:D2}";
+
+    public void Dispose() => _timer?.Dispose();
+
+    record PricingPlan(string Name, string Price, string Description, string Cta, bool Highlighted, string[] Features);
+    record TeamMember(string Name, string Role, string Initials, string BgColor, string TextColor);
+}

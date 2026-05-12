@@ -1,0 +1,881 @@
+@page "/worker-profile"
+@inject IAuthClient AuthClient
+
+<PageTitle>Profile</PageTitle>
+<WorkerNavigation />
+
+<div class="page-bg">
+    <div style="padding:1.5rem 2rem 2.5rem;max-width:1200px;margin:0 auto;">
+        @if (_profile is not null)
+        {
+            <div style="display:flex;flex-wrap:wrap;gap:1.75rem;align-items:flex-start;">
+
+                <!-- ── Sidebar ── -->
+                <div style="width:17rem;flex-shrink:0;position:sticky;top:1.5rem;">
+                    <div class="card-section" style="padding:0;overflow:hidden;">
+                        <div class="profile-gradient-header"></div>
+                        <div style="padding:0 1.375rem 1.5rem;display:flex;flex-direction:column;align-items:center;text-align:center;">
+                            @if (!string.IsNullOrEmpty(_profile.ProfilePictureUrl))
+                            {
+                                <img src="@_profile.ProfilePictureUrl" alt="Profile picture"
+                                     style="width:5rem;height:5rem;border-radius:999px;object-fit:cover;box-shadow:0 0 0 3px var(--card),0 2px 8px -2px hsl(131 10% 20% / 0.2);margin-bottom:0.75rem;margin-top:-2.5rem;" />
+                            }
+                            else
+                            {
+                                <div class="profile-avatar-lg" style="margin-top:-2.5rem;">@GetInitials(_profile.FullName)</div>
+                            }
+                            <h2 style="margin:0.625rem 0 0;font-size:1.0625rem;font-weight:700;color:var(--foreground);">@_profile.FullName</h2>
+                            <p style="font-size:0.75rem;color:var(--muted-foreground);margin:0.2rem 0 0.625rem;">@_profile.HomeCafe</p>
+                            <span class="badge badge-primary">@_profile.Position</span>
+
+                            <!-- Quick stats -->
+                            <div style="margin-top:1.25rem;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
+                                <div style="background:hsl(102 14% 91% / 0.6);border-radius:0.625rem;padding:0.625rem 0.5rem;text-align:center;">
+                                    <p style="font-size:1.0625rem;font-weight:700;margin:0;color:var(--foreground);">14 mo</p>
+                                    <p style="font-size:0.6rem;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.05em;margin:0.125rem 0 0;">Seniority</p>
+                                </div>
+                                <div style="background:hsl(164 19% 40% / 0.08);border-radius:0.625rem;padding:0.625rem 0.5rem;text-align:center;">
+                                    <p style="font-size:1.0625rem;font-weight:700;margin:0;color:var(--primary);">Active</p>
+                                    <p style="font-size:0.6rem;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.05em;margin:0.125rem 0 0;">Status</p>
+                                </div>
+                            </div>
+
+                            <!-- Contact summary -->
+                            <div style="margin-top:1.125rem;width:100%;text-align:left;display:grid;gap:0.5rem;padding-top:1rem;border-top:1px solid var(--border);">
+                                <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.8rem;color:var(--muted-foreground);">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@_profile.Email</span>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.8rem;color:var(--muted-foreground);">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13.6 19.79 19.79 0 0 1 1.61 5 2 2 0 0 1 3.6 2.68h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 10a16 16 0 0 0 6.09 6.09l1.44-1.44a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                    <span>@_profile.Phone</span>
+                                </div>
+                            </div>
+
+                            <button type="button" class="btn btn-default" style="width:100%;height:2.125rem;font-size:0.8125rem;margin-top:1rem;" @onclick="OpenEditProfile">Edit profile</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Right content ── -->
+                <div style="flex:1;min-width:0;display:grid;gap:1.25rem;">
+
+                    <!-- Personal + Work side by side -->
+                    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;">
+
+                        <!-- Basic Information -->
+                        <div class="card-section">
+                            <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border);">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-foreground);"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                <h3 style="margin:0;font-size:0.875rem;font-weight:600;">Personal</h3>
+                            </div>
+                            <div style="display:grid;gap:0;">
+                                @{
+                                    var rowStyle = "display:flex;justify-content:space-between;align-items:baseline;padding:0.5rem 0;border-bottom:1px solid hsl(102 14% 88% / 0.5);font-size:0.8125rem;";
+                                    var labelStyle = "color:var(--muted-foreground);flex-shrink:0;";
+                                    var valueStyle = "color:var(--foreground);text-align:right;font-weight:500;";
+                                }
+                                <div style="@rowStyle"><span style="@labelStyle">Full name</span><span style="@valueStyle">Viktooria Kask</span></div>
+                                <div style="@rowStyle"><span style="@labelStyle">ID code</span><span style="@valueStyle">@_profile.PersonalCode</span></div>
+                                <div style="@rowStyle"><span style="@labelStyle">Date of birth</span><span style="@valueStyle">@_profile.BirthDate</span></div>
+                                <div style="@rowStyle"><span style="@labelStyle">Gender</span><span style="@valueStyle">@_profile.Gender</span></div>
+                                <div style="@rowStyle"><span style="@labelStyle">Phone</span><span style="@valueStyle">@_profile.Phone</span></div>
+                                <div style="display:flex;justify-content:space-between;align-items:baseline;padding:0.5rem 0;font-size:0.8125rem;"><span style="@labelStyle">Address</span><span style="color:var(--foreground);font-weight:500;text-align:right;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@_profile.Address</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Work Information -->
+                        <div class="card-section">
+                            <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border);">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-foreground);"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                                <h3 style="margin:0;font-size:0.875rem;font-weight:600;">Work</h3>
+                            </div>
+                            <div style="display:grid;gap:0;">
+                                <div style="@rowStyle"><span style="@labelStyle">Location</span><span style="@valueStyle">@_profile.HomeCafe</span></div>
+                                <div style="@rowStyle"><span style="@labelStyle">Job title</span><span style="@valueStyle">@_profile.Position</span></div>
+                                <div style="@rowStyle"><span style="@labelStyle">Group</span><span style="@valueStyle">@_profile.Groups</span></div>
+                                <div style="@rowStyle"><span style="@labelStyle">Start date</span><span style="@valueStyle">@_profile.StartDate</span></div>
+                                <div style="@rowStyle"><span style="@labelStyle">Language</span><span style="@valueStyle">@GetLanguageLabel(_profile.Language)</span></div>
+                                <div style="display:flex;justify-content:space-between;align-items:baseline;padding:0.5rem 0;font-size:0.8125rem;">
+                                    <span style="@labelStyle">Status</span>
+                                    <span style="display:flex;align-items:center;gap:0.3rem;font-size:0.75rem;font-weight:600;color:var(--primary);background:hsl(164 19% 40% / 0.1);padding:0.15rem 0.625rem;border-radius:999px;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                        Active
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bank Details + POS System -->
+                    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;">
+                        <div class="card-section">
+                            <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border);">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-foreground);"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                                <h3 style="margin:0;font-size:0.875rem;font-weight:600;">Bank Details</h3>
+                            </div>
+                            <div style="display:grid;gap:0;">
+                                <div style="@rowStyle"><span style="@labelStyle">IBAN</span><span style="color:var(--foreground);font-family:monospace;font-size:0.775rem;font-weight:500;">@_profile.BankAccount</span></div>
+                                <div style="display:flex;justify-content:space-between;align-items:baseline;padding:0.5rem 0;font-size:0.8125rem;"><span style="@labelStyle">Account holder</span><span style="@valueStyle">@_profile.BankAccountOwner</span></div>
+                            </div>
+                        </div>
+                        <div class="card-section">
+                            <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border);">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-foreground);"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                <h3 style="margin:0;font-size:0.875rem;font-weight:600;">POS System</h3>
+                            </div>
+                            <div style="display:grid;gap:0;">
+                                <div style="@rowStyle"><span style="@labelStyle">Username</span><span style="@valueStyle">15890</span></div>
+                                <div style="@rowStyle"><span style="@labelStyle">Password</span><span style="color:var(--foreground);font-family:monospace;font-size:0.8rem;font-weight:500;">sn15890</span></div>
+                                <div style="display:flex;justify-content:space-between;align-items:baseline;padding:0.5rem 0;font-size:0.8125rem;"><span style="@labelStyle">External code</span><span style="@valueStyle">15890</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Employment Contracts + Tax-free Minimums -->
+                    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;">
+                        <div class="card-section">
+                            <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border);">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-foreground);"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                <h3 style="margin:0;font-size:0.875rem;font-weight:600;">Employment Contracts</h3>
+                            </div>
+                            <table style="width:100%;border-collapse:collapse;font-size:0.8125rem;">
+                                <thead>
+                                    <tr>
+                                        <th style="text-align:left;font-size:0.7rem;font-weight:600;color:var(--muted-foreground);padding-bottom:0.5rem;border-bottom:1px solid var(--border);">Start</th>
+                                        <th style="text-align:left;font-size:0.7rem;font-weight:600;color:var(--muted-foreground);padding-bottom:0.5rem;border-bottom:1px solid var(--border);">End</th>
+                                        <th style="text-align:left;font-size:0.7rem;font-weight:600;color:var(--muted-foreground);padding-bottom:0.5rem;border-bottom:1px solid var(--border);">Load</th>
+                                        <th style="text-align:left;font-size:0.7rem;font-weight:600;color:var(--muted-foreground);padding-bottom:0.5rem;border-bottom:1px solid var(--border);">Position</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var c in _contracts)
+                                    {
+                                        <tr>
+                                            <td style="padding:0.5rem 0;border-bottom:1px solid hsl(102 14% 88% / 0.4);color:var(--foreground);">@c.Start</td>
+                                            <td style="padding:0.5rem 0;border-bottom:1px solid hsl(102 14% 88% / 0.4);color:var(--muted-foreground);">@c.End</td>
+                                            <td style="padding:0.5rem 0;border-bottom:1px solid hsl(102 14% 88% / 0.4);color:var(--foreground);">@c.Load</td>
+                                            <td style="padding:0.5rem 0;border-bottom:1px solid hsl(102 14% 88% / 0.4);color:var(--foreground);">@c.Position</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="card-section">
+                            <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border);">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-foreground);"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                                <h3 style="margin:0;font-size:0.875rem;font-weight:600;flex:1;">Tax-free Minimums</h3>
+                                <button type="button" style="padding:0.2rem 0.625rem;border:1px solid var(--border);border-radius:0.5rem;background:transparent;color:var(--foreground);font-size:0.75rem;font-weight:500;cursor:pointer;">Add</button>
+                            </div>
+                            <table style="width:100%;border-collapse:collapse;font-size:0.8125rem;">
+                                <thead>
+                                    <tr>
+                                        <th style="text-align:left;font-size:0.7rem;font-weight:600;color:var(--muted-foreground);padding-bottom:0.5rem;border-bottom:1px solid var(--border);">Start</th>
+                                        <th style="text-align:left;font-size:0.7rem;font-weight:600;color:var(--muted-foreground);padding-bottom:0.5rem;border-bottom:1px solid var(--border);">Calculation</th>
+                                        <th style="text-align:left;font-size:0.7rem;font-weight:600;color:var(--muted-foreground);padding-bottom:0.5rem;border-bottom:1px solid var(--border);">Amount</th>
+                                        <th style="padding-bottom:0.5rem;border-bottom:1px solid var(--border);"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var t in _taxMinimums)
+                                    {
+                                        <tr>
+                                            <td style="padding:0.5rem 0;color:var(--foreground);">@t.Start</td>
+                                            <td style="padding:0.5rem 0;color:var(--foreground);">@t.Calculation</td>
+                                            <td style="padding:0.5rem 0;color:var(--foreground);font-weight:600;">@t.Amount</td>
+                                            <td style="padding:0.5rem 0;text-align:right;">
+                                                <button type="button" style="background:none;border:none;cursor:pointer;color:var(--primary);padding:0.125rem 0.25rem;">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Documents -->
+                    <div class="card-section">
+                        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border);">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-foreground);"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            <h3 style="margin:0;font-size:0.875rem;font-weight:600;flex:1;">Documents</h3>
+                            <span style="font-size:0.7rem;font-weight:600;padding:0.15rem 0.5rem;border-radius:999px;background:hsl(102 14% 86%);color:var(--foreground);">@_documents.Count</span>
+                        </div>
+
+                        @if (_documents.Count > 0)
+                        {
+                            <div style="display:grid;gap:0.5rem;margin-bottom:1rem;">
+                                @foreach (var d in _documents)
+                                {
+                                    <div style="display:flex;align-items:center;gap:0.75rem;padding:0.625rem 0.75rem;background:hsl(102 14% 96% / 0.6);border:1px solid var(--border);border-radius:0.625rem;">
+                                        <div style="width:2rem;height:2.25rem;background:@(d.FileName.EndsWith(".pdf") ? "hsl(0 72% 51% / 0.12)" : "hsl(196 24% 46% / 0.12)");border-radius:0.3rem;display:flex;align-items:center;justify-content:center;flex:none;">
+                                            <span style="font-size:0.5rem;font-weight:800;color:@(d.FileName.EndsWith(".pdf") ? "hsl(0 72% 40%)" : "hsl(196 24% 40%)");text-transform:uppercase;">@d.FileName.Split('.').Last()</span>
+                                        </div>
+                                        <div style="flex:1;min-width:0;">
+                                            <p style="font-size:0.8125rem;font-weight:600;margin:0;color:var(--foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@d.Title</p>
+                                            <p style="font-size:0.6875rem;color:var(--muted-foreground);margin:0.1rem 0 0;">Valid until @d.ValidUntil · @d.FileName</p>
+                                        </div>
+                                        <button type="button" style="width:1.75rem;height:1.75rem;border-radius:0.375rem;border:1px solid var(--border);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted-foreground);flex:none;" title="Download">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                        </button>
+                                        <button type="button" @onclick="() => RemoveDocument(d)" style="width:1.75rem;height:1.75rem;border-radius:0.375rem;border:1px solid hsl(7 53% 55% / 0.25);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:hsl(7 53% 45%);flex:none;" title="Remove">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                                        </button>
+                                    </div>
+                                }
+                            </div>
+                        }
+
+                        <div style="border:2px dashed @(_dragOver ? "var(--primary)" : "var(--border)");border-radius:0.75rem;padding:1.375rem;text-align:center;transition:all 0.2s;background:@(_dragOver ? "hsl(164 19% 40% / 0.04)" : "transparent");cursor:pointer;position:relative;"
+                             @ondragenter="() => _dragOver = true"
+                             @ondragleave="() => _dragOver = false"
+                             @ondrop="HandleDrop"
+                             @ondrop:preventDefault="true"
+                             @ondragover:preventDefault="true">
+                            <InputFile OnChange="HandleFileUpload" multiple
+                                       style="position:absolute;inset:0;opacity:0;cursor:pointer;z-index:2;" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" />
+                            <div style="pointer-events:none;">
+                                <div style="width:2.25rem;height:2.25rem;border-radius:0.5rem;background:hsl(164 19% 40% / 0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 0.625rem;">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="hsl(164 19% 40%)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                </div>
+                                <p style="font-size:0.8125rem;font-weight:600;margin:0 0 0.2rem;color:var(--foreground);">@(_dragOver ? "Drop files here" : "Drag & drop or browse")</p>
+                                <p style="font-size:0.75rem;color:var(--muted-foreground);margin:0;">PDF, PNG, JPG, DOC</p>
+                            </div>
+                        </div>
+
+                        @if (_uploadSuccess)
+                        {
+                            <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.625rem;padding:0.5rem 0.75rem;background:hsl(164 19% 40% / 0.08);border:1px solid hsl(164 19% 40% / 0.2);border-radius:0.5rem;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="hsl(164 19% 40%)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                <span style="font-size:0.8125rem;font-weight:600;color:hsl(164 19% 38%);">@_uploadMessage</span>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Settings -->
+                    <div class="card-section">
+                        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:1.125rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border);">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-foreground);"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                            <h3 style="margin:0;font-size:0.875rem;font-weight:600;flex:1;">Settings</h3>
+                        </div>
+
+                        <div style="display:grid;gap:1.25rem;">
+
+                            <!-- Appearance + Email notifications in two columns -->
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;align-items:start;">
+
+                                <!-- Appearance -->
+                                <div>
+                                    <p style="font-size:0.6875rem;font-weight:700;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.04em;margin:0 0 0.5rem;">Appearance</p>
+                                    <div style="display:flex;background:hsl(102 14% 93%);border-radius:0.625rem;padding:0.2rem;gap:0.2rem;">
+                                        @foreach (var (val, label, icon) in new[] {
+                                            ("light",  "Light",  "sun"),
+                                            ("dark",   "Dark",   "moon"),
+                                            ("system", "System", "monitor")
+                                        })
+                                        {
+                                            var v = val; var l = label; var ic = icon;
+                                            var active = _theme == v;
+                                            <button type="button" @onclick="() => _theme = v"
+                                                    style="flex:1;display:flex;align-items:center;justify-content:center;gap:0.35rem;padding:0.45rem 0.5rem;border-radius:0.4rem;border:none;cursor:pointer;font-size:0.8rem;font-weight:@(active ? "600" : "500");transition:all 0.15s;background:@(active ? "var(--card)" : "transparent");color:@(active ? "var(--foreground)" : "var(--muted-foreground)");box-shadow:@(active ? "0 1px 3px rgba(0,0,0,0.1)" : "none");">
+                                                @if (ic == "sun")
+                                                {
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:@(active ? "hsl(40 80% 45%)" : "currentColor");"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                                                }
+                                                else if (ic == "moon")
+                                                {
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:@(active ? "hsl(220 60% 55%)" : "currentColor");"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                                                }
+                                                else
+                                                {
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+                                                }
+                                                @l
+                                            </button>
+                                        }
+                                    </div>
+                                </div>
+
+                                <!-- Email notifications -->
+                                <div>
+                                    <p style="font-size:0.6875rem;font-weight:700;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.04em;margin:0 0 0.5rem;">Email notifications</p>
+                                    <div style="border:1px solid var(--border);border-radius:0.625rem;overflow:hidden;">
+                                        @foreach (var (key, label, sub) in new[] {
+                                            ("schedule",     "Schedule published",   "New monthly schedule is out"),
+                                            ("shift_change", "Shift changes",         "Your shift was edited or cancelled"),
+                                            ("swap",         "Swap requests",         "Someone wants to swap with you"),
+                                            ("leave",        "Leave updates",         "Vacation or sick leave approved/declined"),
+                                            ("sos",          "SOS coverage alerts",   "Urgent shift needs coverage"),
+                                            ("bonus",        "Bonus assigned",        "Admin has assigned you a bonus")
+                                        })
+                                        {
+                                            var k = key;
+                                            var on = _emailNotifs.Contains(k);
+                                            <div style="display:flex;align-items:center;justify-content:space-between;padding:0.5rem 0.75rem;border-bottom:1px solid hsl(102 14% 88% / 0.5);">
+                                                <div style="min-width:0;">
+                                                    <p style="font-size:0.8rem;font-weight:500;color:var(--foreground);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@label</p>
+                                                    <p style="font-size:0.6875rem;color:var(--muted-foreground);margin:0;">@sub</p>
+                                                </div>
+                                                <button type="button" @onclick="() => { if (_emailNotifs.Contains(k)) _emailNotifs.Remove(k); else _emailNotifs.Add(k); }"
+                                                        style="width:2.5rem;height:1.375rem;border-radius:999px;border:none;cursor:pointer;position:relative;transition:background 0.2s;background:@(on ? "var(--primary)" : "hsl(0 0% 82%)");padding:0;flex:none;margin-left:0.75rem;">
+                                                    <span style="position:absolute;top:0.125rem;@(on ? "right:0.125rem;" : "left:0.125rem;")width:1.125rem;height:1.125rem;border-radius:50%;background:white;transition:all 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.2);"></span>
+                                                </button>
+                                            </div>
+                                        }
+                                        <div style="padding:0.375rem 0.75rem;background:hsl(102 14% 96%);display:flex;align-items:center;justify-content:space-between;">
+                                            <span style="font-size:0.7rem;color:var(--muted-foreground);">@_emailNotifs.Count of 6 topics enabled</span>
+                                            <button type="button" @onclick="ToggleAllEmailNotifs"
+                                                    style="font-size:0.7rem;font-weight:600;color:var(--primary);background:none;border:none;cursor:pointer;padding:0;">
+                                                @(_emailNotifs.Count == 6 ? "Disable all" : "Enable all")
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Account security -->
+                            <div>
+                                <p style="font-size:0.6875rem;font-weight:700;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.04em;margin:0 0 0.5rem;">Account security</p>
+                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
+                                    <button type="button" @onclick="OpenChangePassword"
+                                            style="display:flex;align-items:center;gap:0.5rem;padding:0.625rem 0.875rem;border:1px solid var(--border);border-radius:0.625rem;background:transparent;cursor:pointer;font-size:0.8125rem;font-weight:500;color:var(--foreground);text-align:left;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-foreground);flex:none;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                        Change password
+                                    </button>
+                                    <button type="button"
+                                            style="display:flex;align-items:center;gap:0.5rem;padding:0.625rem 0.875rem;border:1px solid var(--border);border-radius:0.625rem;background:transparent;cursor:pointer;font-size:0.8125rem;font-weight:500;color:var(--foreground);text-align:left;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-foreground);flex:none;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                        Two-factor auth
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     EDIT PROFILE DIALOG
+     ══════════════════════════════════════════════════════════ -->
+@if (_editOpen)
+{
+    <div class="mock-dialog-backdrop" @onclick="CloseEditProfile">
+        <section class="mock-generic-dialog wide" @onclick:stopPropagation="true" style="max-width:36rem;">
+            <div class="mock-dialog-header">
+                <h2 style="font-size:1rem;font-weight:700;margin:0;">Edit Profile</h2>
+                <button type="button" class="btn-outline" @onclick="CloseEditProfile" style="padding:0.25rem 0.625rem;font-size:0.8125rem;">✕</button>
+            </div>
+
+            <!-- Profile picture -->
+            <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.25rem;padding-bottom:1.25rem;border-bottom:1px solid var(--border);">
+                <div style="position:relative;flex:none;">
+                    @if (!string.IsNullOrEmpty(_editPicturePreview))
+                    {
+                        <img src="@_editPicturePreview" alt="Preview"
+                             style="width:4rem;height:4rem;border-radius:999px;object-fit:cover;border:2px solid var(--border);" />
+                    }
+                    else
+                    {
+                        <div style="width:4rem;height:4rem;border-radius:999px;background:var(--primary);color:white;display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:700;">@GetInitials(_profile?.FullName ?? "VK")</div>
+                    }
+                </div>
+                <div style="flex:1;">
+                    <p style="margin:0 0 0.375rem;font-size:0.875rem;font-weight:600;">Profile picture</p>
+                    <p style="margin:0 0 0.5rem;font-size:0.75rem;color:var(--muted-foreground);">JPG, PNG or GIF — max 2 MB</p>
+                    <label style="display:inline-flex;align-items:center;gap:0.375rem;padding:0.3rem 0.75rem;border:1px solid var(--border);border-radius:0.5rem;font-size:0.8125rem;font-weight:500;cursor:pointer;background:transparent;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        Choose file
+                        <InputFile OnChange="OnImageSelected" accept="image/*" style="display:none;" />
+                    </label>
+                    @if (!string.IsNullOrEmpty(_editPicturePreview))
+                    {
+                        <button type="button" @onclick="RemovePicture"
+                                style="margin-left:0.5rem;background:none;border:none;cursor:pointer;font-size:0.8125rem;color:var(--muted-foreground);text-decoration:underline;">Remove</button>
+                    }
+                </div>
+            </div>
+
+            <!-- Form fields -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.875rem 1.25rem;margin-bottom:1.25rem;">
+                <div style="display:flex;flex-direction:column;gap:0.3rem;">
+                    <label style="font-size:0.75rem;font-weight:600;color:var(--muted-foreground);">Phone number</label>
+                    <input type="tel" @bind="_editPhone" placeholder="+372 5000 0000"
+                           style="@InputStyle @(HasError("phone") ? ErrorBorder : "")"/>
+                    @if (HasError("phone")) { <span style="font-size:0.7rem;color:hsl(7 53% 31%);">@_editErrors["phone"]</span> }
+                </div>
+                <div style="display:flex;flex-direction:column;gap:0.3rem;">
+                    <label style="font-size:0.75rem;font-weight:600;color:var(--muted-foreground);">Language</label>
+                    <select @bind="_editLanguage" style="@InputStyle">
+                        <option value="en">English</option>
+                        <option value="et">Eesti keel</option>
+                        <option value="fi">Suomi</option>
+                        <option value="de">Deutsch</option>
+                    </select>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:0.3rem;grid-column:1/-1;">
+                    <label style="font-size:0.75rem;font-weight:600;color:var(--muted-foreground);">Address</label>
+                    <input type="text" @bind="_editAddress" placeholder="Street, City, Postal code"
+                           style="@InputStyle @(HasError("address") ? ErrorBorder : "")"/>
+                    @if (HasError("address")) { <span style="font-size:0.7rem;color:hsl(7 53% 31%);">@_editErrors["address"]</span> }
+                </div>
+                <div style="display:flex;flex-direction:column;gap:0.3rem;">
+                    <label style="font-size:0.75rem;font-weight:600;color:var(--muted-foreground);">Bank account (IBAN)</label>
+                    <input type="text" @bind="_editBankAccount" placeholder="EE38 2200 2210 1234 5678"
+                           style="@InputStyle font-family:monospace; @(HasError("iban") ? ErrorBorder : "")"/>
+                    @if (HasError("iban")) { <span style="font-size:0.7rem;color:hsl(7 53% 31%);">@_editErrors["iban"]</span> }
+                </div>
+                <div style="display:flex;flex-direction:column;gap:0.3rem;">
+                    <label style="font-size:0.75rem;font-weight:600;color:var(--muted-foreground);">Account holder name</label>
+                    <input type="text" @bind="_editBankOwner" placeholder="Full name"
+                           style="@InputStyle @(HasError("owner") ? ErrorBorder : "")"/>
+                    @if (HasError("owner")) { <span style="font-size:0.7rem;color:hsl(7 53% 31%);">@_editErrors["owner"]</span> }
+                </div>
+            </div>
+
+            <!-- Result banner -->
+            @if (_editSuccess)
+            {
+                <div style="display:flex;align-items:center;gap:0.5rem;padding:0.625rem 0.875rem;border-radius:0.5rem;background:hsl(164 19% 40% / 0.1);border:1px solid hsl(164 19% 40% / 0.3);margin-bottom:1rem;font-size:0.875rem;color:hsl(164 19% 30%);">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    Profile updated successfully.
+                </div>
+            }
+            @if (!string.IsNullOrEmpty(_editServerError))
+            {
+                <div style="display:flex;align-items:center;gap:0.5rem;padding:0.625rem 0.875rem;border-radius:0.5rem;background:hsl(7 53% 31% / 0.08);border:1px solid hsl(7 53% 31% / 0.25);margin-bottom:1rem;font-size:0.875rem;color:hsl(7 53% 31%);">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    @_editServerError
+                </div>
+            }
+
+            <div class="mock-dialog-actions end">
+                <button type="button" class="btn-outline" @onclick="CloseEditProfile" disabled="@_editSaving">Cancel</button>
+                <button type="button" class="btn-primary" @onclick="SaveProfile" disabled="@_editSaving">
+                    @if (_editSaving) { <span>Saving…</span> } else { <span>Save changes</span> }
+                </button>
+            </div>
+        </section>
+    </div>
+}
+
+<!-- ══════════════════════════════════════════════════════════
+     CHANGE PASSWORD DIALOG
+     ══════════════════════════════════════════════════════════ -->
+@if (_pwOpen)
+{
+    <div class="mock-dialog-backdrop" @onclick="CloseChangePassword">
+        <section class="mock-generic-dialog" @onclick:stopPropagation="true" style="max-width:28rem;">
+            <div class="mock-dialog-header">
+                <h2 style="font-size:1rem;font-weight:700;margin:0;">Change Password</h2>
+                <button type="button" class="btn-outline" @onclick="CloseChangePassword" style="padding:0.25rem 0.625rem;font-size:0.8125rem;">✕</button>
+            </div>
+
+            <div style="display:grid;gap:0.875rem;margin-bottom:1.25rem;">
+                <div style="display:flex;flex-direction:column;gap:0.3rem;">
+                    <label style="font-size:0.75rem;font-weight:600;color:var(--muted-foreground);">Current password</label>
+                    <input type="password" @bind="_pwCurrent" placeholder="Enter current password"
+                           style="@InputStyle @(HasPwError("current") ? ErrorBorder : "")"/>
+                    @if (HasPwError("current")) { <span style="font-size:0.7rem;color:hsl(7 53% 31%);">@_pwErrors["current"]</span> }
+                </div>
+                <div style="display:flex;flex-direction:column;gap:0.3rem;">
+                    <label style="font-size:0.75rem;font-weight:600;color:var(--muted-foreground);">New password</label>
+                    <input type="password" @bind="_pwNew" placeholder="At least 12 characters"
+                           style="@InputStyle @(HasPwError("new") ? ErrorBorder : "")"/>
+                    @if (HasPwError("new"))
+                    {
+                        <span style="font-size:0.7rem;color:hsl(7 53% 31%);">@_pwErrors["new"]</span>
+                    }
+                    else
+                    {
+                        <span style="font-size:0.7rem;color:var(--muted-foreground);">Min 12 characters, must include uppercase, number &amp; symbol.</span>
+                    }
+                </div>
+                <div style="display:flex;flex-direction:column;gap:0.3rem;">
+                    <label style="font-size:0.75rem;font-weight:600;color:var(--muted-foreground);">Confirm new password</label>
+                    <input type="password" @bind="_pwConfirm" placeholder="Repeat new password"
+                           style="@InputStyle @(HasPwError("confirm") ? ErrorBorder : "")"/>
+                    @if (HasPwError("confirm")) { <span style="font-size:0.7rem;color:hsl(7 53% 31%);">@_pwErrors["confirm"]</span> }
+                </div>
+            </div>
+
+            <!-- Strength indicator -->
+            @{
+                var strength = GetPasswordStrength(_pwNew);
+            }
+            @if (!string.IsNullOrEmpty(_pwNew))
+            {
+                <div style="margin-bottom:1rem;">
+                    <div style="display:flex;gap:0.25rem;margin-bottom:0.25rem;">
+                        @for (var i = 0; i < 4; i++)
+                        {
+                            var filled = i < strength.Score;
+                            <div style="flex:1;height:3px;border-radius:2px;background:@(filled ? strength.Color : "hsl(102 14% 86%)")"></div>
+                        }
+                    </div>
+                    <span style="font-size:0.7rem;color:@strength.Color;font-weight:600;">@strength.Label</span>
+                </div>
+            }
+
+            <!-- Result banner -->
+            @if (_pwSuccess)
+            {
+                <div style="display:flex;align-items:center;gap:0.5rem;padding:0.625rem 0.875rem;border-radius:0.5rem;background:hsl(164 19% 40% / 0.1);border:1px solid hsl(164 19% 40% / 0.3);margin-bottom:1rem;font-size:0.875rem;color:hsl(164 19% 30%);">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    Password changed successfully.
+                </div>
+            }
+            @if (!string.IsNullOrEmpty(_pwServerError))
+            {
+                <div style="display:flex;align-items:center;gap:0.5rem;padding:0.625rem 0.875rem;border-radius:0.5rem;background:hsl(7 53% 31% / 0.08);border:1px solid hsl(7 53% 31% / 0.25);margin-bottom:1rem;font-size:0.875rem;color:hsl(7 53% 31%);">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    @_pwServerError
+                </div>
+            }
+
+            <div class="mock-dialog-actions end">
+                <button type="button" class="btn-outline" @onclick="CloseChangePassword" disabled="@_pwSaving">Cancel</button>
+                <button type="button" class="btn-primary" @onclick="SavePassword" disabled="@_pwSaving">
+                    @if (_pwSaving) { <span>Saving…</span> } else { <span>Change password</span> }
+                </button>
+            </div>
+        </section>
+    </div>
+}
+
+@code {
+    // ── Data ───────────────────────────────────────────────────────────
+    private ProfileData? _profile;
+
+    // ── Edit profile dialog ────────────────────────────────────────────
+    private bool   _editOpen;
+    private bool   _editSaving;
+    private bool   _editSuccess;
+    private string _editServerError = string.Empty;
+    private string _editPhone       = string.Empty;
+    private string _editAddress     = string.Empty;
+    private string _editBankAccount = string.Empty;
+    private string _editBankOwner   = string.Empty;
+    private string _editLanguage    = "en";
+    private string? _editPicturePreview; // base64 data URL of selected image
+    private string? _editPictureDataUrl; // sent to backend
+    private Dictionary<string, string> _editErrors = [];
+
+    // ── Change password dialog ─────────────────────────────────────────
+    private bool   _pwOpen;
+    private bool   _pwSaving;
+    private bool   _pwSuccess;
+    private string _pwServerError = string.Empty;
+    private string _pwCurrent     = string.Empty;
+    private string _pwNew         = string.Empty;
+    private string _pwConfirm     = string.Empty;
+    private Dictionary<string, string> _pwErrors = [];
+
+    // ── Static mock data ───────────────────────────────────────────────
+    private record ContractRow(string Start, string End, string Load, string Position);
+    private record TaxMinimumRow(string Start, string Calculation, string Amount);
+    private record DocumentRow(string Title, string ValidUntil, string FileName);
+
+    private readonly List<ContractRow>   _contracts   = [new("15.03.2024", "—", "1.0", "Administrator")];
+    private readonly List<TaxMinimumRow> _taxMinimums = [new("15.03.2024", "Fixed", "654 €")];
+    private readonly List<DocumentRow>   _documents   =
+    [
+        new("Food handler certificate", "30.04.2025", "healthcert.png"),
+        new("Food hygiene certificate", "27.04.2028", "certificate.pdf"),
+    ];
+
+    // ── Document upload state ────────────────────────────────────────
+    private bool _dragOver;
+    private bool _uploadSuccess;
+    private string _uploadMessage = "";
+
+    // ── Settings state ───────────────────────────────────────────────
+    private string _theme = "light";
+    private readonly HashSet<string> _emailNotifs = ["schedule", "shift_change", "swap", "leave", "sos", "bonus"];
+    private static readonly string[] AllEmailTopics = ["schedule", "shift_change", "swap", "leave", "sos", "bonus"];
+
+    private void ToggleAllEmailNotifs()
+    {
+        if (_emailNotifs.Count == AllEmailTopics.Length) _emailNotifs.Clear();
+        else { _emailNotifs.Clear(); foreach (var t in AllEmailTopics) _emailNotifs.Add(t); }
+    }
+
+    private void RemoveDocument(DocumentRow doc)
+    {
+        _documents.Remove(doc);
+    }
+
+    private async Task HandleFileUpload(InputFileChangeEventArgs e)
+    {
+        _dragOver = false;
+        var count = 0;
+        foreach (var file in e.GetMultipleFiles(10))
+        {
+            var ext = Path.GetExtension(file.Name);
+            var title = Path.GetFileNameWithoutExtension(file.Name).Replace("_", " ").Replace("-", " ");
+            // Capitalize first letter
+            if (title.Length > 0) title = char.ToUpper(title[0]) + title[1..];
+            _documents.Add(new DocumentRow(title, "—", file.Name));
+            count++;
+        }
+        _uploadSuccess = true;
+        _uploadMessage = $"{count} file{(count != 1 ? "s" : "")} uploaded successfully";
+        StateHasChanged();
+
+        // Auto-hide success message after 3 seconds
+        await Task.Delay(3000);
+        _uploadSuccess = false;
+        StateHasChanged();
+    }
+
+    private void HandleDrop()
+    {
+        _dragOver = false;
+        // File handling is done by InputFile component
+    }
+
+    // ── Lifecycle ──────────────────────────────────────────────────────
+    protected override async Task OnInitializedAsync()
+    {
+        _profile = await AuthClient.GetProfileAsync();
+    }
+
+    // ── Edit profile ───────────────────────────────────────────────────
+    private void OpenEditProfile()
+    {
+        if (_profile is null) return;
+        _editPhone        = _profile.Phone;
+        _editAddress      = _profile.Address;
+        _editBankAccount  = _profile.BankAccount;
+        _editBankOwner    = _profile.BankAccountOwner;
+        _editLanguage     = _profile.Language;
+        _editPicturePreview = _profile.ProfilePictureUrl;
+        _editPictureDataUrl = null;
+        _editErrors       = [];
+        _editSuccess      = false;
+        _editServerError  = string.Empty;
+        _editOpen         = true;
+    }
+
+    private void CloseEditProfile()
+    {
+        if (_editSaving) return;
+        _editOpen = false;
+    }
+
+    private async Task OnImageSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file.Size > 2 * 1024 * 1024)
+        {
+            _editErrors["picture"] = "Image must be smaller than 2 MB.";
+            return;
+        }
+
+        var allowedTypes = new[] { "image/jpeg", "image/png", "image/gif", "image/webp" };
+        if (!allowedTypes.Contains(file.ContentType))
+        {
+            _editErrors["picture"] = "Only JPG, PNG, GIF or WebP images are allowed.";
+            return;
+        }
+
+        _editErrors.Remove("picture");
+
+        using var stream = file.OpenReadStream(maxAllowedSize: 2 * 1024 * 1024);
+        using var ms = new System.IO.MemoryStream();
+        await stream.CopyToAsync(ms);
+        var base64 = Convert.ToBase64String(ms.ToArray());
+        _editPictureDataUrl = $"data:{file.ContentType};base64,{base64}";
+        _editPicturePreview = _editPictureDataUrl;
+    }
+
+    private void RemovePicture()
+    {
+        _editPicturePreview = null;
+        _editPictureDataUrl = "remove"; // sentinel value handled in MockAuthClient
+    }
+
+    private async Task SaveProfile()
+    {
+        _editErrors      = [];
+        _editServerError = string.Empty;
+        _editSuccess     = false;
+
+        // Client-side validation
+        if (!string.IsNullOrWhiteSpace(_editPhone) &&
+            !System.Text.RegularExpressions.Regex.IsMatch(_editPhone.Trim(), @"^\+?[\d\s\-\(\)]{7,20}$"))
+        {
+            _editErrors["phone"] = "Enter a valid phone number.";
+        }
+
+        if (string.IsNullOrWhiteSpace(_editAddress))
+            _editErrors["address"] = "Address cannot be empty.";
+
+        if (!string.IsNullOrWhiteSpace(_editBankAccount))
+        {
+            var iban = _editBankAccount.Replace(" ", "");
+            if (iban.Length is < 15 or > 34)
+                _editErrors["iban"] = "IBAN must be 15–34 characters (without spaces).";
+        }
+
+        if (string.IsNullOrWhiteSpace(_editBankOwner))
+            _editErrors["owner"] = "Account holder name cannot be empty.";
+
+        if (_editErrors.Count > 0) return;
+
+        _editSaving = true;
+        try
+        {
+            var req = new UpdateProfileRequest(
+                Phone:                 _editPhone.Trim(),
+                Address:               _editAddress.Trim(),
+                BankAccount:           _editBankAccount.Trim(),
+                BankAccountOwner:      _editBankOwner.Trim(),
+                Language:              _editLanguage,
+                ProfilePictureDataUrl: _editPictureDataUrl);
+
+            var result = await AuthClient.UpdateProfileAsync(req);
+
+            if (!result.Success)
+            {
+                _editServerError = result.Message;
+                return;
+            }
+
+            // Reload profile to reflect updates immediately
+            _profile     = await AuthClient.GetProfileAsync();
+            _editSuccess = true;
+
+            // Auto-close after short delay
+            await Task.Delay(1200);
+            _editOpen = false;
+        }
+        finally
+        {
+            _editSaving = false;
+        }
+    }
+
+    // ── Change password ────────────────────────────────────────────────
+    private void OpenChangePassword()
+    {
+        _pwCurrent     = string.Empty;
+        _pwNew         = string.Empty;
+        _pwConfirm     = string.Empty;
+        _pwErrors      = [];
+        _pwSuccess     = false;
+        _pwServerError = string.Empty;
+        _pwOpen        = true;
+    }
+
+    private void CloseChangePassword()
+    {
+        if (_pwSaving) return;
+        _pwOpen = false;
+    }
+
+    private async Task SavePassword()
+    {
+        _pwErrors      = [];
+        _pwServerError = string.Empty;
+        _pwSuccess     = false;
+
+        // Client-side validation
+        if (string.IsNullOrWhiteSpace(_pwCurrent))
+            _pwErrors["current"] = "Current password is required.";
+
+        if (string.IsNullOrWhiteSpace(_pwNew))
+            _pwErrors["new"] = "New password is required.";
+        else if (_pwNew.Length < 12)
+            _pwErrors["new"] = "Password must be at least 12 characters.";
+        else if (!System.Text.RegularExpressions.Regex.IsMatch(_pwNew, @"[A-Z]"))
+            _pwErrors["new"] = "Password must contain at least one uppercase letter.";
+        else if (!System.Text.RegularExpressions.Regex.IsMatch(_pwNew, @"[0-9]"))
+            _pwErrors["new"] = "Password must contain at least one number.";
+        else if (!System.Text.RegularExpressions.Regex.IsMatch(_pwNew, @"[^a-zA-Z0-9]"))
+            _pwErrors["new"] = "Password must contain at least one special character.";
+
+        if (string.IsNullOrWhiteSpace(_pwConfirm))
+            _pwErrors["confirm"] = "Please confirm your new password.";
+        else if (_pwNew != _pwConfirm)
+            _pwErrors["confirm"] = "Passwords do not match.";
+
+        if (_pwErrors.Count > 0) return;
+
+        _pwSaving = true;
+        try
+        {
+            var result = await AuthClient.ChangePasswordAsync(
+                new ChangePasswordRequest(_pwCurrent, _pwNew, _pwConfirm));
+
+            if (!result.Success)
+            {
+                // Map "current password" server errors back to the field
+                if (result.Message.Contains("incorrect", StringComparison.OrdinalIgnoreCase) ||
+                    result.Message.Contains("Incorrect", StringComparison.OrdinalIgnoreCase))
+                    _pwErrors["current"] = result.Message;
+                else
+                    _pwServerError = result.Message;
+                return;
+            }
+
+            _pwSuccess = true;
+            await Task.Delay(1500);
+            _pwOpen = false;
+        }
+        finally
+        {
+            _pwSaving = false;
+        }
+    }
+
+    // ── Helpers ────────────────────────────────────────────────────────
+    private static string GetInitials(string name)
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length switch
+        {
+            0 => "?",
+            1 => parts[0][..1].ToUpperInvariant(),
+            _ => $"{parts[0][0]}{parts[^1][0]}".ToUpperInvariant()
+        };
+    }
+
+    private static string GetLanguageLabel(string code) => code switch
+    {
+        "et" => "Eesti keel",
+        "fi" => "Suomi",
+        "de" => "Deutsch",
+        _    => "English"
+    };
+
+    private bool HasError(string key)    => _editErrors.ContainsKey(key);
+    private bool HasPwError(string key)  => _pwErrors.ContainsKey(key);
+
+    private const string InputStyle = "width:100%;padding:0.5rem 0.625rem;border:1.5px solid var(--border);border-radius:0.5rem;font-size:0.875rem;background:var(--card);color:var(--foreground);outline:none;box-sizing:border-box;";
+    private const string ErrorBorder = "border-color:hsl(7 53% 31% / 0.7)!important;";
+
+    private record PasswordStrength(int Score, string Label, string Color);
+
+    private static PasswordStrength GetPasswordStrength(string pw)
+    {
+        if (string.IsNullOrEmpty(pw)) return new(0, "", "transparent");
+        var score = 0;
+        if (pw.Length >= 12) score++;
+        if (System.Text.RegularExpressions.Regex.IsMatch(pw, @"[A-Z]")) score++;
+        if (System.Text.RegularExpressions.Regex.IsMatch(pw, @"[0-9]")) score++;
+        if (System.Text.RegularExpressions.Regex.IsMatch(pw, @"[^a-zA-Z0-9]")) score++;
+        return score switch
+        {
+            1 => new(1, "Weak",   "hsl(7 53% 31%)"),
+            2 => new(2, "Fair",   "hsl(38 60% 45%)"),
+            3 => new(3, "Good",   "hsl(133 18% 50%)"),
+            4 => new(4, "Strong", "hsl(164 19% 40%)"),
+            _ => new(0, "",       "transparent")
+        };
+    }
+}

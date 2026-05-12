@@ -1,0 +1,74 @@
+# Standard .NET / Visual Studio / MAUI gitignore (company-style)
+
+# Build outputs
+**/[Bb]in/
+**/[Oo]bj/
+**/[Dd]ebug*/
+**/[Rr]elease*/
+**/x64/
+**/x86/
+**/AnyCPU/
+**/TestResults/
+**/BenchmarkDotNet.Artifacts/
+**/artifacts/
+**/out/
+**/publish/
+**/app.publish/
+
+
+# Visual Studio / Rider / VS Code
+.vs/
+.vscode/
+.idea/
+.fleet/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.csproj.user
+*.userprefs
+
+# NuGet
+*.nupkg
+*.snupkg
+**/packages/
+**/project.assets.json
+
+# MAUI / Xamarin (generated)
+**/AppPackages/
+**/AppPackages/**/*
+**/obj/Debug/android/
+**/obj/Release/android/
+**/bin/Debug/android/
+**/bin/Release/android/
+**/bin/*/net*-android/
+**/bin/*/net*-ios/
+**/bin/*/net*-maccatalyst/
+**/bin/*/net*-windows*/
+**/obj/*/net*-android/
+**/obj/*/net*-ios/
+**/obj/*/net*-maccatalyst/
+**/obj/*/net*-windows*/
+
+# Local secrets/config
+appsettings.Development.json
+appsettings.*.local.json
+secrets.json
+**/*.secrets.json
+**/*.dev.json
+.env
+
+# OS cruft
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Misc
+*.log
+*.cache
+*.tmp
+*.bak
+*.swp
+*.orig
+*.rej
+mockup/

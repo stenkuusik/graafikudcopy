@@ -1,0 +1,679 @@
+@page "/"
+@page "/login"
+@implements IDisposable
+@inject IAuthClient AuthClient
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Buka - Work scheduling made simple</PageTitle>
+
+<div class="landing-page-bg">
+
+<!-- ============================================================
+     LANDING PAGE NAVBAR
+     ============================================================ -->
+<header class="landing-nav">
+    <div class="landing-nav-inner">
+        <div class="landing-nav-brand">
+            <svg class="landing-logo-svg" width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M7 0 C3.13 0 0 3.13 0 7 L0 25 C0 28.87 3.13 32 7 32 L25 32 C28.87 32 32 28.87 32 25 L32 14 C32 10.13 28.87 7 25 7 L18 7 C14.13 7 11 3.87 11 0 Z" fill="#8d9d8f"/>
+            </svg>
+            <span class="landing-logo-text">Buka</span>
+        </div>
+        <div class="landing-nav-center-right">
+            <nav class="landing-nav-links">
+                <a href="#features" class="landing-nav-link">Features</a>
+                <div class="landing-solutions-wrapper">
+                    <button type="button" class="landing-nav-link landing-nav-link-btn">Solutions <svg class="landing-solutions-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
+                    <div class="landing-solutions-dropdown">
+                        <div class="landing-solutions-col">
+                            <h4 class="landing-solutions-heading">INDUSTRIES</h4>
+                            <a href="#" class="landing-solutions-item">
+                                <span class="landing-solutions-icon-wrap"><MockIcon Name="building-2" Class="landing-solutions-icon" /></span>
+                                <span>Retail</span>
+                            </a>
+                            <a href="#" class="landing-solutions-item">
+                                <span class="landing-solutions-icon-wrap"><MockIcon Name="file-text" Class="landing-solutions-icon" /></span>
+                                <span>Hospitality</span>
+                            </a>
+                            <a href="#" class="landing-solutions-item">
+                                <span class="landing-solutions-icon-wrap"><MockIcon Name="shield" Class="landing-solutions-icon" /></span>
+                                <span>Healthcare</span>
+                            </a>
+                            <a href="#" class="landing-solutions-item">
+                                <span class="landing-solutions-icon-wrap"><MockIcon Name="file-text" Class="landing-solutions-icon" /></span>
+                                <span>Hotels</span>
+                            </a>
+                        </div>
+                        <div class="landing-solutions-col">
+                            <h4 class="landing-solutions-heading">BUSINESS TYPE</h4>
+                            <a href="#" class="landing-solutions-item">
+                                <span class="landing-solutions-icon-wrap"><MockIcon Name="map-pin" Class="landing-solutions-icon" /></span>
+                                <span>Single location</span>
+                            </a>
+                            <a href="#" class="landing-solutions-item">
+                                <span class="landing-solutions-icon-wrap"><MockIcon Name="users" Class="landing-solutions-icon" /></span>
+                                <span>Multi-location</span>
+                            </a>
+                            <a href="#" class="landing-solutions-item">
+                                <span class="landing-solutions-icon-wrap"><MockIcon Name="building-2" Class="landing-solutions-icon" /></span>
+                                <span>Franchise</span>
+                            </a>
+                            <a href="#" class="landing-solutions-item">
+                                <span class="landing-solutions-icon-wrap"><MockIcon Name="building-2" Class="landing-solutions-icon" /></span>
+                                <span>Enterprise</span>
+                            </a>
+                        </div>
+                        <div class="landing-solutions-col">
+                            <h4 class="landing-solutions-heading">BUSINESS OUTCOMES</h4>
+                            <a href="#" class="landing-solutions-item">
+                                <span class="landing-solutions-icon-wrap"><MockIcon Name="trending-up" Class="landing-solutions-icon" /></span>
+                                <span>Profitability</span>
+                            </a>
+                            <a href="#" class="landing-solutions-item">
+                                <span class="landing-solutions-icon-wrap"><MockIcon Name="shield" Class="landing-solutions-icon" /></span>
+                                <span>Compliance</span>
+                            </a>
+                            <a href="#" class="landing-solutions-item">
+                                <span class="landing-solutions-icon-wrap"><MockIcon Name="thermometer" Class="landing-solutions-icon" /></span>
+                                <span>Efficiency</span>
+                            </a>
+                            <a href="#" class="landing-solutions-item">
+                                <span class="landing-solutions-icon-wrap"><MockIcon Name="users" Class="landing-solutions-icon" /></span>
+                                <span>Team engagement</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <a href="#pricing" class="landing-nav-link">Pricing</a>
+                <button type="button" class="landing-nav-link landing-nav-link-btn" @onclick="() => _contactOpen = true">Contact</button>
+            </nav>
+            <div class="landing-nav-right">
+                <button type="button" class="landing-lang-btn">
+                    <span class="landing-lang-flag">&#127468;&#127463;</span>
+                    <span>English</span>
+                </button>
+                <button type="button" class="landing-theme-btn" title="Toggle theme">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- ============================================================
+     HERO SECTION — left copy + right sign-in form
+     ============================================================ -->
+<div class="landing-hero">
+    <div class="landing-hero-inner">
+        <!-- Left side -->
+        <div class="landing-hero-left">
+            <div class="landing-hero-badge">
+                <MockIcon Name="check-circle" Class="landing-small-icon" />
+                <span>The favourite scheduling software</span>
+            </div>
+            <h1 class="landing-hero-title">Work scheduling<br /><span class="landing-hero-title-green">made simple</span></h1>
+            <p class="landing-hero-desc">Buka helps businesses manage employee schedules, shifts and leave days in one place.</p>
+
+            <div class="landing-hero-stats">
+                <div class="landing-hero-stat">
+                    <strong>500+</strong>
+                    <span>Active users</span>
+                </div>
+                <div class="landing-hero-stat">
+                    <strong>98%</strong>
+                    <span>Satisfaction rate</span>
+                </div>
+                <div class="landing-hero-stat">
+                    <strong>50%</strong>
+                    <span>Time saved</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right side — Sign in / Register / Forgot / Verify -->
+        <section class="landing-form-card" id="signup-form">
+            @if (_view != LoginView.Login)
+            {
+                <button type="button" class="mock-back-link mock-back-link-top" @onclick="BackToLogin"><MockIcon Name="arrow-left" Class="mock-button-icon small" /> Back</button>
+            }
+
+            @if (_view == LoginView.Login)
+            {
+                <div style="text-align:center;margin-bottom:2rem;">
+                    <h2 style="margin:0;font-size:1.5rem;font-weight:700;color:var(--foreground);">Sign in</h2>
+                    <p style="margin:0.5rem 0 0;color:var(--muted-foreground);">Welcome back</p>
+                </div>
+                <EditForm Model="_loginModel" OnSubmit="HandleLogin" class="mock-login-form">
+                    <div class="mock-form-group">
+                        <label>Email</label>
+                        <div class="mock-input-with-icon">
+                            <MockIcon Name="mail" Class="mock-field-icon" />
+                            <InputText class="text-input mock-icon-input" @bind-Value="_loginModel.Email" placeholder="name@email.com" />
+                        </div>
+                    </div>
+                    <div class="mock-form-group">
+                        <div class="mock-form-split-label">
+                            <label>Password</label>
+                            <button type="button" class="mock-inline-link" @onclick='() => _view = LoginView.ForgotPassword'>Forgot password?</button>
+                        </div>
+                        <div class="mock-input-with-icon">
+                            <MockIcon Name="lock" Class="mock-field-icon" />
+                            <InputText class="text-input mock-icon-input" @bind-Value="_loginModel.Password" type="password" placeholder="Enter password" />
+                        </div>
+                    </div>
+                    <label class="mock-checkbox-row">
+                        <InputCheckbox @bind-Value="_loginModel.RememberMe" />
+                        <span>Remember me</span>
+                    </label>
+                    @if (!string.IsNullOrEmpty(_error))
+                    {
+                        <p style="font-size:0.8125rem;color:var(--destructive);padding:0.625rem 0.875rem;background:hsla(0,72%,51%,0.08);border-radius:0.5rem;margin:0">@_error</p>
+                    }
+                    <button type="submit" class="btn btn-default mock-btn-block mock-btn-xl" disabled="@_loading" style="background:linear-gradient(to right,hsl(131 18% 74%),hsl(131 18% 68%));border-radius:0.75rem;height:3rem;font-weight:600;color:hsl(0 0% 15%);">
+                        @(_loading ? "Signing in…" : "Sign in") <MockIcon Name="arrow-right" Class="mock-button-icon" />
+                    </button>
+                </EditForm>
+                <div class="mock-social-divider"><span>or sign in with</span></div>
+                <div class="mock-social-buttons">
+                    <button type="button" class="btn-outline mock-social-btn landing-social-btn" @onclick='() => Navigation.NavigateTo("/my-businesses")'>
+                        <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18A10.96 10.96 0 001 12c0 1.77.42 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                        <span>Google</span>
+                    </button>
+                    <button type="button" class="btn-outline mock-social-btn landing-social-btn" @onclick='() => Navigation.NavigateTo("/my-businesses")'>
+                        <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="10" height="10" fill="#F25022"/><rect x="13" y="1" width="10" height="10" fill="#7FBA00"/><rect x="1" y="13" width="10" height="10" fill="#00A4EF"/><rect x="13" y="13" width="10" height="10" fill="#FFB900"/></svg>
+                        <span>Microsoft</span>
+                    </button>
+                </div>
+                <div class="mock-card-footer-text">
+                    <span>Don't have an account?</span>
+                    <button type="button" class="mock-inline-link" @onclick='() => _view = LoginView.Register'>Create account</button>
+                </div>
+            }
+            else if (_view == LoginView.Register)
+            {
+                <div style="text-align:center;margin-bottom:2rem;">
+                    <h2 style="margin:0;font-size:1.5rem;font-weight:700;color:var(--foreground);">Create account</h2>
+                    <p style="margin:0.5rem 0 0;color:var(--muted-foreground);">Fill in your details</p>
+                </div>
+                <EditForm Model="_registerModel" OnSubmit="HandleRegister" class="mock-login-form">
+                    <div class="mock-two-col-form">
+                        <div class="mock-form-group">
+                            <label>First name</label>
+                            <InputText class="text-input" @bind-Value="_registerModel.FirstName" placeholder="First name" />
+                        </div>
+                        <div class="mock-form-group">
+                            <label>Last name</label>
+                            <InputText class="text-input" @bind-Value="_registerModel.LastName" placeholder="Last name" />
+                        </div>
+                    </div>
+                    <div class="mock-form-group">
+                        <label>Email</label>
+                        <InputText class="text-input" @bind-Value="_registerModel.Email" placeholder="name@email.com" />
+                    </div>
+                    <div class="mock-form-group">
+                        <label>Password</label>
+                        <InputText class="text-input" @bind-Value="_registerModel.Password" type="password" placeholder="At least 12 characters" />
+                    </div>
+                    <div class="mock-form-group">
+                        <label>Confirm password</label>
+                        <InputText class="text-input" @bind-Value="_registerModel.ConfirmPassword" type="password" placeholder="Confirm password" />
+                    </div>
+                    @if (!string.IsNullOrEmpty(_error))
+                    {
+                        <p style="font-size:0.8125rem;color:var(--destructive);padding:0.625rem 0.875rem;background:hsla(0,72%,51%,0.08);border-radius:0.5rem;margin:0">@_error</p>
+                    }
+                    <button type="submit" class="btn-primary mock-btn-block mock-btn-xl" disabled="@_loading">
+                        @(_loading ? "Creating account…" : "Continue") <MockIcon Name="arrow-right" Class="mock-button-icon" />
+                    </button>
+                </EditForm>
+            }
+            else if (_view == LoginView.ForgotPassword)
+            {
+                <div style="text-align:center;margin-bottom:2rem;">
+                    <h2 style="margin:0;font-size:1.5rem;font-weight:700;color:var(--foreground);">Forgot password</h2>
+                    <p style="margin:0.5rem 0 0;color:var(--muted-foreground);">We'll send you a reset link</p>
+                </div>
+                <EditForm Model="_forgotPasswordModel" OnSubmit="HandleForgotPassword" class="mock-login-form">
+                    <div class="mock-form-group">
+                        <label>Email</label>
+                        <div class="mock-input-with-icon">
+                            <MockIcon Name="mail" Class="mock-field-icon" />
+                            <InputText class="text-input mock-icon-input" @bind-Value="_forgotPasswordModel.Email" placeholder="name@email.com" />
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary mock-btn-block mock-btn-xl">Send reset link <MockIcon Name="arrow-right" Class="mock-button-icon" /></button>
+                </EditForm>
+            }
+            else
+            {
+                <div style="text-align:center;margin-bottom:1.5rem;">
+                    <h2 style="margin:0;font-size:1.5rem;font-weight:700;color:var(--foreground);">Verify your account</h2>
+                    <p style="margin:0.5rem 0 0;color:var(--muted-foreground);">Enter the 6-digit code sent to @_pendingEmail</p>
+                </div>
+                <div class="mock-otp-row">
+                    @for (var i = 0; i < 6; i++)
+                    {
+                        var idx = i;
+                        <input class="mock-otp-slot" maxlength="1" @bind="_otp[idx]" @bind:event="oninput" />
+                    }
+                </div>
+                <div class="mock-verify-meta">
+                    <span>Code expires in @FormatTime(_timeLeft)</span>
+                    <button type="button" class="mock-inline-link" disabled="@(!_canResend)" @onclick="ResendCode">Resend code</button>
+                </div>
+                @if (!string.IsNullOrEmpty(_error))
+                {
+                    <p style="font-size:0.8125rem;color:var(--destructive);padding:0.625rem 0.875rem;background:hsla(0,72%,51%,0.08);border-radius:0.5rem;margin:0 0 0.5rem">@_error</p>
+                }
+                <button type="button" class="btn-primary mock-btn-block mock-btn-xl" disabled="@_loading" @onclick="HandleVerifyCode">
+                    @(_loading ? "Verifying…" : "Verify account")
+                </button>
+            }
+        </section>
+    </div>
+</div>
+
+<!-- ============================================================
+     WHY CHOOSE BUKA — 3 feature cards
+     ============================================================ -->
+<section class="landing-section" id="features">
+    <div class="landing-section-inner">
+        <div style="text-align:center;margin-bottom:3rem;">
+            <h2 class="landing-section-title">Why choose Buka?</h2>
+            <p class="landing-section-desc">Our platform is built specifically with business needs in mind</p>
+        </div>
+        <div class="landing-features-grid">
+            <div class="landing-feature-card">
+                <div class="landing-feature-icon-box">
+                    <MockIcon Name="calendar" Class="landing-feature-icon" />
+                </div>
+                <h3 class="landing-feature-name">Easy schedule management</h3>
+                <p class="landing-feature-desc">Create and manage employee schedules with just a few clicks</p>
+            </div>
+            <div class="landing-feature-card">
+                <div class="landing-feature-icon-box">
+                    <MockIcon Name="users" Class="landing-feature-icon" />
+                </div>
+                <h3 class="landing-feature-name">Team coordination</h3>
+                <p class="landing-feature-desc">Swap shifts and manage availability in one place</p>
+            </div>
+            <div class="landing-feature-card">
+                <div class="landing-feature-icon-box">
+                    <MockIcon Name="clock" Class="landing-feature-icon" />
+                </div>
+                <h3 class="landing-feature-name">Real-time overview</h3>
+                <p class="landing-feature-desc">Track work hours and leave days automatically</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     PRICING — 3 tiers
+     ============================================================ -->
+<section class="landing-section landing-section-white" id="pricing">
+    <div class="landing-section-inner">
+        <div style="text-align:center;margin-bottom:3rem;">
+            <h2 class="landing-section-title">Simple, transparent pricing</h2>
+            <p class="landing-section-desc">Choose the plan that fits your business. All plans include a 14-day free trial.</p>
+        </div>
+        <div class="landing-pricing-grid">
+            <!-- Starter -->
+            <div class="landing-pricing-card">
+                <h3 class="landing-pricing-name">Starter</h3>
+                <p class="landing-pricing-desc">Everything you need to get started with scheduling and time tracking</p>
+                <div class="landing-pricing-price">&euro;3</div>
+                <p class="landing-pricing-period">per user per month (excl. taxes)<br />billed upfront or in monthly installments</p>
+                <button type="button" class="landing-pricing-btn landing-pricing-btn-outline" @onclick="ScrollToSignUp">Start free trial</button>
+                <p class="landing-pricing-features-label">Features you'll love:</p>
+                <ul class="landing-pricing-features">
+                    <li><MockIcon Name="check-circle" Class="landing-check-icon" /> Basic Scheduling</li>
+                    <li><MockIcon Name="check-circle" Class="landing-check-icon" /> Basic Timesheets</li>
+                    <li><MockIcon Name="check-circle" Class="landing-check-icon" /> Up to 10 employees</li>
+                    <li><MockIcon Name="check-circle" Class="landing-check-icon" /> Email support</li>
+                    <li><MockIcon Name="check-circle" Class="landing-check-icon" /> Shift swap requests</li>
+                </ul>
+            </div>
+            <!-- Business -->
+            <div class="landing-pricing-card landing-pricing-featured">
+                <div class="landing-pricing-badge">MOST POPULAR</div>
+                <h3 class="landing-pricing-name">Business</h3>
+                <p class="landing-pricing-desc">Advanced tools to streamline operations and boost productivity</p>
+                <div class="landing-pricing-price">&euro;5.50</div>
+                <p class="landing-pricing-period">per user per month (excl. taxes)<br />billed upfront or in monthly installments</p>
+                <button type="button" class="landing-pricing-btn landing-pricing-btn-filled" @onclick="ScrollToSignUp">Start free trial</button>
+                <p class="landing-pricing-features-label">Everything in Starter, plus:</p>
+                <ul class="landing-pricing-features">
+                    <li><MockIcon Name="check-circle" Class="landing-check-icon" /> Advanced Scheduling</li>
+                    <li><MockIcon Name="check-circle" Class="landing-check-icon" /> Timesheet Auto Approval</li>
+                    <li><MockIcon Name="check-circle" Class="landing-check-icon" /> Unlimited employees</li>
+                    <li><MockIcon Name="check-circle" Class="landing-check-icon" /> Priority support</li>
+                    <li><MockIcon Name="check-circle" Class="landing-check-icon" /> Advanced reporting</li>
+                    <li><MockIcon Name="check-circle" Class="landing-check-icon" /> Multi-location</li>
+                </ul>
+            </div>
+            <!-- Enterprise -->
+            <div class="landing-pricing-card">
+                <h3 class="landing-pricing-name">Enterprise</h3>
+                <p class="landing-pricing-desc">Complete control with powerful automation, insights &amp; priority support</p>
+                <div class="landing-pricing-price">&euro;8</div>
+                <p class="landing-pricing-period">per user per month (excl. taxes)<br />billed upfront or in monthly installments</p>
+                <button type="button" class="landing-pricing-btn landing-pricing-btn-outline" @onclick="() => _contactOpen = true">Contact us</button>
+                <p class="landing-pricing-features-label">Everything in Business, plus:</p>
+                <ul class="landing-pricing-features">
+                    <li><MockIcon Name="check-circle" Class="landing-check-icon" /> Everything in Business</li>
+                    <li><MockIcon Name="check-circle" Class="landing-check-icon" /> Custom access levels</li>
+                    <li><MockIcon Name="check-circle" Class="landing-check-icon" /> API access</li>
+                    <li><MockIcon Name="check-circle" Class="landing-check-icon" /> Dedicated account manager</li>
+                    <li><MockIcon Name="check-circle" Class="landing-check-icon" /> Custom integrations</li>
+                    <li><MockIcon Name="check-circle" Class="landing-check-icon" /> SLA guarantee</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     TESTIMONIAL
+     ============================================================ -->
+<section class="landing-section">
+    <div class="landing-section-inner">
+        <div class="landing-testimonial-card">
+            <div class="landing-testimonial-quote-icon">&ldquo;</div>
+            <blockquote class="landing-testimonial-text">Buka has completely transformed how we manage our employee schedules. We save hours every week and our staff are happier.</blockquote>
+            <div class="landing-testimonial-author"><strong>Mari Tamm</strong></div>
+            <div class="landing-testimonial-role">Restaurant Manager, Tallinn</div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     CTA — Ready to get started?
+     ============================================================ -->
+<section class="landing-cta">
+    <div class="landing-cta-inner">
+        <h2 class="landing-cta-title">Ready to get started?</h2>
+        <p class="landing-cta-desc">Join hundreds of businesses already using Buka to manage their workforce</p>
+        <button type="button" class="landing-cta-btn" @onclick="ScrollToSignUp">Get started</button>
+    </div>
+</section>
+
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<footer class="landing-footer">
+    <div class="landing-footer-inner">
+        <div class="landing-footer-brand">
+            <svg class="landing-logo-svg" width="20" height="20" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M7 0 C3.13 0 0 3.13 0 7 L0 25 C0 28.87 3.13 32 7 32 L25 32 C28.87 32 32 28.87 32 25 L32 14 C32 10.13 28.87 7 25 7 L18 7 C14.13 7 11 3.87 11 0 Z" fill="#8d9d8f"/>
+            </svg>
+            <span class="landing-footer-brand-text">Buka</span>
+        </div>
+        <nav class="landing-footer-links">
+            <a href="#" class="landing-footer-link">Privacy</a>
+            <a href="#" class="landing-footer-link">Terms</a>
+            <a href="mailto:info@buka.io" class="landing-footer-link">info&#64;buka.io</a>
+        </nav>
+        <span class="landing-footer-copy">&copy; 2025 Buka. All rights reserved.</span>
+    </div>
+</footer>
+
+</div> <!-- end landing-page-bg -->
+
+@if (_contactOpen)
+{
+    <div class="landing-modal-backdrop" @onclick="() => _contactOpen = false"></div>
+    <div class="landing-modal">
+        <button type="button" class="landing-modal-close" @onclick="() => _contactOpen = false">
+            <MockIcon Name="x" Class="landing-modal-close-icon" />
+        </button>
+        <h2 class="landing-modal-title">Get in touch</h2>
+        <p class="landing-modal-desc">Our team is here to help. Reach out to any of us directly.</p>
+        <div class="landing-modal-cards">
+            <div class="landing-contact-card">
+                <span class="landing-contact-avatar" style="background: hsl(350 80% 88%); color: hsl(350 60% 45%);">KK</span>
+                <div>
+                    <div class="landing-contact-name">Kreete Keres</div>
+                    <div class="landing-contact-role">HR &amp; People Operations</div>
+                    <a href="mailto:kkeres@taltech.ee" class="landing-contact-email">kkeres&#64;taltech.ee</a>
+                </div>
+            </div>
+            <div class="landing-contact-card">
+                <span class="landing-contact-avatar" style="background: hsl(215 70% 88%); color: hsl(215 55% 45%);">JV</span>
+                <div>
+                    <div class="landing-contact-name">Johannes Vuuk</div>
+                    <div class="landing-contact-role">Lead Developer</div>
+                    <a href="mailto:jovuuk@taltech.ee" class="landing-contact-email">jovuuk&#64;taltech.ee</a>
+                </div>
+            </div>
+            <div class="landing-contact-card">
+                <span class="landing-contact-avatar" style="background: hsl(45 80% 85%); color: hsl(45 60% 40%);">SK</span>
+                <div>
+                    <div class="landing-contact-name">Sten Kuusik</div>
+                    <div class="landing-contact-role">Product Designer</div>
+                    <a href="mailto:stkuus@taltech.ee" class="landing-contact-email">stkuus&#64;taltech.ee</a>
+                </div>
+            </div>
+            <div class="landing-contact-card">
+                <span class="landing-contact-avatar" style="background: hsl(160 60% 85%); color: hsl(160 45% 38%);">DH</span>
+                <div>
+                    <div class="landing-contact-name">Demi Heinsoo</div>
+                    <div class="landing-contact-role">Business Analyst</div>
+                    <a href="mailto:dehein@taltech.ee" class="landing-contact-email">dehein&#64;taltech.ee</a>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private enum LoginView { Login, Register, ForgotPassword, VerifyCode }
+
+    private sealed class LoginFormModel
+    {
+        public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+        public bool RememberMe { get; set; }
+    }
+
+    private sealed class RegisterFormModel
+    {
+        public string FirstName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+        public string ConfirmPassword { get; set; } = string.Empty;
+    }
+
+    private sealed class ForgotPasswordFormModel
+    {
+        public string Email { get; set; } = string.Empty;
+    }
+
+    private LoginExperienceData? _experience;
+    private LoginView _view = LoginView.Login;
+    private string _selectedLanguage = "en";
+    private bool _contactOpen;
+    private readonly LoginFormModel _loginModel = new();
+    private readonly RegisterFormModel _registerModel = new();
+    private readonly ForgotPasswordFormModel _forgotPasswordModel = new();
+    private int _timeLeft = 900;
+    private bool _canResend;
+    private PeriodicTimer? _timer;
+    private CancellationTokenSource? _timerCts;
+    private string _error = string.Empty;
+    private bool _loading;
+    private string? _pendingUserId;
+    private int _pendingPurpose;
+    private string? _pendingEmail;
+    private string _verifyCode = string.Empty;
+    private string[] _otp = ["", "", "", "", "", ""];
+    private string? _storedDeviceToken;
+
+    private LanguageOption CurrentLanguage => _experience?.Languages.FirstOrDefault(l => l.Code == _selectedLanguage) ?? new("en", "English", "EN");
+
+    protected override async Task OnInitializedAsync()
+    {
+        _experience = await AuthClient.GetLoginExperienceAsync();
+        try { _storedDeviceToken = await JS.InvokeAsync<string?>("localStorage.getItem", "graafikud_dt"); } catch { }
+    }
+
+    private async Task ScrollToSignUp()
+    {
+        _view = LoginView.Register;
+        await InvokeAsync(StateHasChanged);
+        await JS.InvokeVoidAsync("eval", "document.getElementById('signup-form')?.scrollIntoView({behavior:'smooth',block:'center'})");
+    }
+
+    private void BackToLogin()
+    {
+        StopTimer();
+        _view = LoginView.Login;
+    }
+
+    private async Task HandleLogin()
+    {
+        if (string.IsNullOrWhiteSpace(_loginModel.Email) || string.IsNullOrWhiteSpace(_loginModel.Password))
+            return;
+        _loading = true; _error = string.Empty;
+        var result = await AuthClient.LoginAsync(_loginModel.Email, _loginModel.Password, _loginModel.RememberMe, _storedDeviceToken);
+        _loading = false;
+        if (result.Success && !result.RequiresEmailConfirmation)
+        {
+            if (!string.IsNullOrEmpty(result.DeviceToken))
+                try { await JS.InvokeVoidAsync("localStorage.setItem", "graafikud_dt", result.DeviceToken); } catch { }
+            Navigation.NavigateTo("/my-businesses");
+            return;
+        }
+        if (result.RequiresEmailConfirmation && result.AppUserId != null)
+        {
+            _pendingUserId = result.AppUserId;
+            _pendingEmail = _loginModel.Email;
+            _pendingPurpose = 1; // LoginVerification
+            _view = LoginView.VerifyCode;
+            _timeLeft = 900; _canResend = false;
+            _verifyCode = string.Empty;
+            _otp = ["", "", "", "", "", ""];
+            StartTimer();
+            return;
+        }
+        _error = result.Message;
+    }
+
+    private async Task HandleRegister()
+    {
+        if (new[] { _registerModel.FirstName, _registerModel.LastName, _registerModel.Email, _registerModel.Password, _registerModel.ConfirmPassword }.Any(string.IsNullOrWhiteSpace))
+            return;
+        if (_registerModel.Password.Length < 12) { _error = "Password must be at least 12 characters."; return; }
+        if (_registerModel.Password != _registerModel.ConfirmPassword) { _error = "Passwords do not match."; return; }
+        _loading = true; _error = string.Empty;
+        var result = await AuthClient.RegisterAsync(_registerModel.Email, _registerModel.Password, _registerModel.FirstName, _registerModel.LastName);
+        _loading = false;
+        if (result.Success)
+        {
+            _pendingUserId = result.AppUserId;
+            _pendingEmail = _registerModel.Email;
+            _pendingPurpose = 0; // SignupEmailConfirm
+            _view = LoginView.VerifyCode;
+            _timeLeft = 900; _canResend = false;
+            _verifyCode = string.Empty;
+            _otp = ["", "", "", "", "", ""];
+            StartTimer();
+            return;
+        }
+        _error = result.Message;
+    }
+
+    private void HandleForgotPassword()
+    {
+        if (!string.IsNullOrWhiteSpace(_forgotPasswordModel.Email))
+        {
+            Navigation.NavigateTo("/reset-password");
+        }
+    }
+
+    private async Task HandleVerifyCode()
+    {
+        // 6-box OTP UI — concatenate slots and treat "" as missing digit
+        _verifyCode = string.Concat(_otp.Select(s => s ?? string.Empty));
+        if (_verifyCode.Length != 6) { _error = "Enter all 6 digits."; return; }
+        if (string.IsNullOrEmpty(_pendingUserId)) { _error = "Session expired. Please start over."; return; }
+        _loading = true; _error = string.Empty;
+        var result = await AuthClient.VerifyEmailAsync(_pendingUserId, _verifyCode, _pendingPurpose);
+        _loading = false;
+        if (result.Success)
+        {
+            StopTimer();
+            if (!string.IsNullOrEmpty(result.DeviceToken))
+                try { await JS.InvokeVoidAsync("localStorage.setItem", "graafikud_dt", result.DeviceToken); } catch { }
+            Navigation.NavigateTo("/my-businesses");
+            return;
+        }
+        _error = result.Message;
+    }
+
+    private string FormatTime(int seconds)
+    {
+        var minutes = seconds / 60;
+        var remainder = seconds % 60;
+        return $"{minutes:00}:{remainder:00}";
+    }
+
+    private void ResendCode()
+    {
+        _timeLeft = 900;
+        _canResend = false;
+        _verifyCode = string.Empty;
+        _otp = ["", "", "", "", "", ""];
+        StartTimer();
+    }
+
+    private void StartTimer()
+    {
+        StopTimer();
+        _timerCts = new CancellationTokenSource();
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        _ = RunTimerAsync(_timerCts.Token);
+    }
+
+    private async Task RunTimerAsync(CancellationToken cancellationToken)
+    {
+        if (_timer is null)
+        {
+            return;
+        }
+
+        try
+        {
+            while (await _timer.WaitForNextTickAsync(cancellationToken) && _timeLeft > 0)
+            {
+                _timeLeft--;
+                if (_timeLeft <= 0)
+                {
+                    _canResend = true;
+                }
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private void StopTimer()
+    {
+        _timerCts?.Cancel();
+        _timerCts?.Dispose();
+        _timerCts = null;
+        _timer?.Dispose();
+        _timer = null;
+    }
+
+    public void Dispose()
+    {
+        StopTimer();
+    }
+}

@@ -1,0 +1,39 @@
+@inject ThemeService ThemeService
+@implements IDisposable
+
+<button class="theme-toggle" @onclick="Toggle" title="@(ThemeService.IsDark ? "Switch to light mode" : "Switch to dark mode")">
+    @if (ThemeService.IsDark)
+    {
+        <Icon Name="sun" Size="18" />
+    }
+    else
+    {
+        <Icon Name="moon" Size="18" />
+    }
+</button>
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await ThemeService.InitAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task Toggle()
+    {
+        await ThemeService.ToggleAsync();
+    }
+
+    protected override void OnInitialized()
+    {
+        ThemeService.OnThemeChanged += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        ThemeService.OnThemeChanged -= StateHasChanged;
+    }
+}

@@ -1,0 +1,386 @@
+@page "/join"
+@inject NavigationManager Navigation
+
+<PageTitle>Join – Buka</PageTitle>
+
+@if (_submitted)
+{
+    <!-- ── Success screen ── -->
+    <div style="min-height:100vh;background:var(--background);display:flex;align-items:center;justify-content:center;padding:2rem 1rem;">
+        <div style="max-width:26rem;width:100%;text-align:center;display:grid;gap:1.5rem;">
+            <div style="width:4rem;height:4rem;border-radius:999px;background:hsl(123 20% 40%);display:flex;align-items:center;justify-content:center;margin:0 auto;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div>
+                <h1 style="font-size:1.25rem;font-weight:700;color:var(--foreground);margin:0 0 0.5rem;">Information submitted!</h1>
+                <p style="font-size:0.9375rem;color:var(--muted-foreground);margin:0;line-height:1.6;">
+                    You will be able to log in after the admin confirms your join request.
+                </p>
+            </div>
+            <a href="/login" style="display:inline-flex;align-items:center;justify-content:center;padding:0.75rem 1.5rem;border-radius:0.75rem;background:var(--primary);color:var(--primary-foreground);font-size:0.9375rem;font-weight:600;text-decoration:none;">
+                Go to Login
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <!-- ── Onboarding form ── -->
+    <div style="min-height:100vh;background:var(--background);">
+
+        <!-- Top bar -->
+        <header style="border-bottom:1px solid var(--border);background:var(--card);padding:0.875rem 1.5rem;display:flex;align-items:center;gap:0.875rem;">
+            <svg width="24" height="24" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M7 0 C3.13 0 0 3.13 0 7 L0 25 C0 28.87 3.13 32 7 32 L25 32 C28.87 32 32 28.87 32 25 L32 14 C32 10.13 28.87 7 25 7 L18 7 C14.13 7 11 3.87 11 0 Z" fill="#8d9d8f"/>
+            </svg>
+            <span style="font-size:1rem;font-weight:700;color:var(--foreground);">Buka</span>
+            <span style="font-size:0.875rem;color:var(--muted-foreground);margin-left:0.25rem;">— worker onboarding</span>
+        </header>
+
+        <div style="max-width:44rem;margin:0 auto;padding:2rem 1rem 4rem;">
+
+            <!-- Welcome banner -->
+            <div style="background:hsl(123 20% 40% / 0.06);border:1px solid hsl(123 20% 40% / 0.18);border-radius:0.875rem;padding:1.25rem 1.5rem;margin-bottom:1.5rem;display:flex;align-items:flex-start;gap:0.875rem;">
+                <div style="width:2.5rem;height:2.5rem;border-radius:0.625rem;background:hsl(123 20% 40%);display:flex;align-items:center;justify-content:center;flex:none;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                </div>
+                <div>
+                    <p style="margin:0;font-size:0.9375rem;font-weight:700;color:var(--foreground);">You've been invited to join <em>@_companyName</em></p>
+                    <p style="margin:0.25rem 0 0;font-size:0.8125rem;color:var(--muted-foreground);">Please fill in the form below so the admin can set up your account. Fields marked * are required.</p>
+                </div>
+            </div>
+
+            <!-- ── Section 1: Basic Information ── -->
+            <section style="@_card;margin-bottom:1rem;">
+                <h2 style="@_sectionHead">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    Basic Information
+                </h2>
+
+                <div style="display:grid;gap:0.875rem;">
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                        <div>
+                            <label style="@_lbl">First name *</label>
+                            <input type="text" class="text-input" placeholder="Jane"
+                                   @bind="_firstName" @bind:event="oninput" />
+                        </div>
+                        <div>
+                            <label style="@_lbl">Last name *</label>
+                            <input type="text" class="text-input" placeholder="Doe"
+                                   @bind="_lastName" @bind:event="oninput" />
+                        </div>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                        <div>
+                            <label style="@_lbl">ID code *</label>
+                            <input type="text" class="text-input" placeholder="49503120021"
+                                   @bind="_idCode" @bind:event="oninput" />
+                        </div>
+                        <div>
+                            <label style="@_lbl">Phone *</label>
+                            <input type="tel" class="text-input" placeholder="+372 5000 0000"
+                                   @bind="_phone" @bind:event="oninput" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label style="@_lbl">Email *</label>
+                        <input type="email" class="text-input" placeholder="jane.doe@example.com"
+                               @bind="_email" @bind:event="oninput" />
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                        <div>
+                            <label style="@_lbl">Date of birth *</label>
+                            <input type="date" class="text-input" @bind="_birthDate" />
+                        </div>
+                        <div>
+                            <label style="@_lbl">Gender *</label>
+                            <select class="text-input" @bind="_gender">
+                                <option value="">Select gender</option>
+                                <option>Male</option>
+                                <option>Female</option>
+                                <option>Non-binary</option>
+                                <option>Prefer not to say</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label style="@_lbl">Address *</label>
+                        <input type="text" class="text-input" placeholder="Tartu mnt 45-12, Tallinn"
+                               @bind="_address" @bind:event="oninput" />
+                    </div>
+
+                    <!-- Student toggle -->
+                    <div style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem 0.875rem;border-radius:0.75rem;background:hsl(102 14% 97%);border:1px solid var(--border);">
+                        <div style="flex:1;">
+                            <p style="margin:0;font-size:0.875rem;font-weight:600;color:var(--foreground);">Student status</p>
+                            <p style="margin:0.125rem 0 0;font-size:0.75rem;color:var(--muted-foreground);">I am currently a student and eligible for study leave</p>
+                        </div>
+                        <button type="button" @onclick="() => _isStudent = !_isStudent"
+                                style="width:2.75rem;height:1.5rem;border-radius:999px;border:none;cursor:pointer;transition:background 0.2s;background:@(_isStudent ? "hsl(123 20% 40%)" : "hsl(0 0% 82%)");position:relative;flex:none;padding:0;">
+                            <span style="position:absolute;top:0.125rem;transition:left 0.2s;left:@(_isStudent ? "1.375rem" : "0.125rem");width:1.25rem;height:1.25rem;border-radius:999px;background:white;box-shadow:0 1px 3px rgba(0,0,0,0.18);display:block;"></span>
+                        </button>
+                    </div>
+
+                    <!-- Profile picture -->
+                    <div>
+                        <label style="@_lbl">Profile picture <span style="font-weight:400;color:var(--muted-foreground);">(optional)</span></label>
+                        <label style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1rem;border:1.5px dashed @(string.IsNullOrEmpty(_profilePicName) ? "hsl(102 14% 80%)" : "hsl(123 20% 55%)");border-radius:0.75rem;cursor:pointer;background:hsl(102 14% 98%);">
+                            <div style="width:2.25rem;height:2.25rem;border-radius:999px;background:hsl(102 14% 90%);display:flex;align-items:center;justify-content:center;flex:none;">
+                                @if (!string.IsNullOrEmpty(_profilePicName))
+                                {
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="hsl(123 20% 40%)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                }
+                                else
+                                {
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="hsl(0 0% 55%)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                }
+                            </div>
+                            <div style="flex:1;min-width:0;">
+                                <p style="margin:0;font-size:0.875rem;font-weight:600;color:@(!string.IsNullOrEmpty(_profilePicName) ? "hsl(123 20% 40%)" : "var(--foreground)");">
+                                    @(!string.IsNullOrEmpty(_profilePicName) ? _profilePicName : "Upload photo")
+                                </p>
+                                <p style="margin:0.125rem 0 0;font-size:0.75rem;color:var(--muted-foreground);">JPG, PNG, WebP · Max 5 MB</p>
+                            </div>
+                            <InputFile OnChange="OnProfilePicSelected" accept="image/*" style="display:none;" />
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ── Section 2: Bank Details ── -->
+            <section style="@_card;margin-bottom:1rem;">
+                <h2 style="@_sectionHead">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                    Bank Details
+                </h2>
+                <div style="display:grid;gap:0.875rem;">
+                    <div>
+                        <label style="@_lbl">Bank name *</label>
+                        <input type="text" class="text-input" placeholder="e.g. LHV, SEB, Swedbank"
+                               @bind="_bankName" @bind:event="oninput" />
+                    </div>
+                    <div>
+                        <label style="@_lbl">Account number (IBAN) *</label>
+                        <input type="text" class="text-input" placeholder="EE38 2200 2210 1234 5678"
+                               @bind="_iban" @bind:event="oninput"
+                               style="font-family:ui-monospace,monospace;letter-spacing:0.04em;" />
+                    </div>
+                    <div>
+                        <label style="@_lbl">Account holder name *</label>
+                        <input type="text" class="text-input" placeholder="Jane Doe"
+                               @bind="_bankHolder" @bind:event="oninput" />
+                    </div>
+                </div>
+            </section>
+
+            <!-- ── Section 3: Documents ── -->
+            <section style="@_card;margin-bottom:2rem;">
+                <h2 style="@_sectionHead">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    Documents
+                </h2>
+                <p style="margin:0 0 0.125rem;font-size:0.8125rem;color:var(--muted-foreground);">Accepted formats: PDF, JPG, PNG. Max 10 MB per file.</p>
+
+                <div style="display:grid;gap:0.75rem;">
+
+                    <!-- Employment contract -->
+                    @DocSlot("Employment contract", true, _contractFile, false, e => _contractFile = e.File.Name)
+
+                    <!-- Student certificate (conditional) -->
+                    @if (_isStudent)
+                    {
+                        @DocSlot("Student certificate", true, _studentCertFile, false, e => _studentCertFile = e.File.Name)
+                    }
+
+                    <!-- Tax-free minimum -->
+                    @DocSlot("Tax-free minimum document", true, _taxFreeFile, false, e => _taxFreeFile = e.File.Name)
+
+                    <!-- Other documents -->
+                    @DocSlot("Additional documents", false, _otherFile, false, e => _otherFile = e.File.Name)
+                </div>
+            </section>
+
+            <!-- Submit button -->
+            <button type="button" class="btn btn-default"
+                    style="width:100%;padding:0.875rem;font-size:0.9375rem;font-weight:700;border-radius:0.875rem;justify-content:center;"
+                    @onclick="TrySubmit">
+                Send my information to '@_companyName' company
+            </button>
+
+        </div>
+    </div>
+}
+
+<!-- ── Confirmation dialog ── -->
+@if (_confirmOpen)
+{
+    <div class="mock-dialog-backdrop" style="z-index:200;" @onclick="() => _confirmOpen = false">
+        <div class="mock-generic-dialog" @onclick:stopPropagation="true" style="max-width:24rem;">
+            <div class="mock-dialog-header">
+                <h2 style="font-size:1rem;font-weight:700;margin:0;">Send your information?</h2>
+                <button type="button" class="nav-icon-btn" @onclick="() => _confirmOpen = false">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <p style="margin:0;font-size:0.875rem;color:var(--muted-foreground);">
+                Are you sure you want to send your information to <strong style="color:var(--foreground);">@_companyName</strong>? The admin will review and confirm your join request.
+            </p>
+            <div class="mock-dialog-actions end" style="margin-top:0.25rem;">
+                <button type="button" class="btn" style="border:1px solid var(--border);background:transparent;" @onclick="() => _confirmOpen = false">Cancel</button>
+                <button type="button" class="btn btn-default" @onclick="ConfirmSubmit">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    Yes, send
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    // ── Styles ───────────────────────────────────────────────────────
+    private const string _card        = "background:var(--card);border:1px solid var(--border);border-radius:0.875rem;padding:1.25rem 1.5rem;display:grid;gap:0.875rem;";
+    private const string _sectionHead = "margin:0;font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted-foreground);display:flex;align-items:center;gap:0.375rem;";
+    private const string _lbl         = "display:block;font-size:0.8125rem;font-weight:600;color:var(--foreground);margin-bottom:0.375rem;";
+
+    // ── Company (resolved from invite token in real app) ─────────────
+    private const string _companyName = "Volta Caffeine";
+
+    // ── Basic info ───────────────────────────────────────────────────
+    private string    _firstName   = string.Empty;
+    private string    _lastName    = string.Empty;
+    private string    _idCode      = string.Empty;
+    private string    _phone       = string.Empty;
+    private string    _email       = string.Empty;
+    private DateTime? _birthDate;
+    private string    _gender      = string.Empty;
+    private string    _address     = string.Empty;
+    private bool      _isStudent;
+    private string    _profilePicName = string.Empty;
+
+    // ── Bank details ─────────────────────────────────────────────────
+    private string _bankName   = string.Empty;
+    private string _iban       = string.Empty;
+    private string _bankHolder = string.Empty;
+
+    // ── Documents ────────────────────────────────────────────────────
+    private string _contractFile    = string.Empty;
+    private string _studentCertFile = string.Empty;
+    private string _taxFreeFile     = string.Empty;
+    private string _otherFile       = string.Empty;
+
+    // ── UI state ─────────────────────────────────────────────────────
+    private bool _confirmOpen;
+    private bool _submitted;
+
+    // ── Actions ──────────────────────────────────────────────────────
+    private void TrySubmit() => _confirmOpen = true;
+
+    private void ConfirmSubmit()
+    {
+        _confirmOpen = false;
+        _submitted   = true;
+    }
+
+    private void OnProfilePicSelected(InputFileChangeEventArgs e) =>
+        _profilePicName = e.File.Name;
+
+    // ── Document upload slot render fragment ─────────────────────────
+    private RenderFragment DocSlot(
+        string label,
+        bool required,
+        string fileName,
+        bool hasError,
+        Action<InputFileChangeEventArgs> onChanged)
+    {
+        var uploaded = !string.IsNullOrEmpty(fileName);
+        var borderColor = hasError      ? "hsl(7 53% 55%)"
+                        : uploaded      ? "hsl(123 20% 55%)"
+                        :                 "hsl(102 14% 80%)";
+        var bg          = uploaded      ? "hsl(123 20% 40% / 0.04)"
+                        :                 "hsl(102 14% 98%)";
+        var iconBg      = uploaded      ? "hsl(123 20% 40% / 0.1)"
+                        :                 "hsl(220 14% 92%)";
+        var nameColor   = uploaded      ? "hsl(123 20% 35%)"
+                        :                 "var(--foreground)";
+
+        return builder =>
+        {
+            builder.OpenElement(0, "div");
+
+            // Label row
+            builder.OpenElement(1, "label");
+            builder.AddAttribute(2, "style", _lbl);
+            builder.AddContent(3, $"{label} ");
+            if (required) builder.AddContent(4, "*");
+            else
+            {
+                builder.OpenElement(5, "span");
+                builder.AddAttribute(6, "style", "font-weight:400;color:var(--muted-foreground);");
+                builder.AddContent(7, "(optional)");
+                builder.CloseElement();
+            }
+            builder.CloseElement();
+
+            // Upload zone (outer label for click-to-pick)
+            builder.OpenElement(8, "label");
+            builder.AddAttribute(9, "style",
+                $"display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1rem;border:1.5px dashed {borderColor};border-radius:0.75rem;cursor:pointer;background:{bg};transition:border-color 0.15s;");
+
+            // Icon box
+            builder.OpenElement(10, "div");
+            builder.AddAttribute(11, "style",
+                $"width:2rem;height:2rem;border-radius:0.4rem;background:{iconBg};display:flex;align-items:center;justify-content:center;flex:none;");
+            if (uploaded)
+            {
+                builder.AddMarkupContent(12,
+                    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"hsl(123 20% 40%)\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"20 6 9 17 4 12\"/></svg>");
+            }
+            else
+            {
+                builder.AddMarkupContent(12,
+                    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"hsl(220 14% 50%)\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><polyline points=\"14 2 14 8 20 8\"/></svg>");
+            }
+            builder.CloseElement();
+
+            // Text
+            builder.OpenElement(13, "div");
+            builder.AddAttribute(14, "style", "flex:1;min-width:0;");
+            builder.OpenElement(15, "p");
+            builder.AddAttribute(16, "style",
+                $"margin:0;font-size:0.8125rem;font-weight:600;color:{nameColor};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;");
+            builder.AddContent(17, uploaded ? fileName : "Choose file");
+            builder.CloseElement();
+            builder.OpenElement(18, "p");
+            builder.AddAttribute(19, "style", "margin:0.1rem 0 0;font-size:0.72rem;color:var(--muted-foreground);");
+            builder.AddContent(20, "PDF, JPG, PNG · Max 10 MB");
+            builder.CloseElement();
+            builder.CloseElement(); // text div
+
+            // Hidden InputFile
+            builder.OpenComponent<InputFile>(21);
+            builder.AddAttribute(22, "accept", ".pdf,image/*");
+            builder.AddAttribute(23, "style", "display:none;");
+            builder.AddAttribute(24, "OnChange",
+                Microsoft.AspNetCore.Components.EventCallback.Factory.Create<InputFileChangeEventArgs>(this, onChanged));
+            builder.CloseComponent();
+
+            builder.CloseElement(); // upload zone label
+
+            // Error message
+            if (hasError)
+            {
+                builder.OpenElement(25, "span");
+                builder.AddAttribute(26, "style", "display:block;font-size:0.75rem;color:hsl(7 53% 40%);margin-top:0.25rem;");
+                builder.AddContent(27, "Required — please upload this document");
+                builder.CloseElement();
+            }
+
+            builder.CloseElement(); // outer div
+        };
+    }
+}

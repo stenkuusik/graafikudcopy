@@ -1,0 +1,406 @@
+@page "/register-company"
+@layout Layout.AuthLayout
+@inject NavigationManager Nav
+
+<div style="min-height:100vh;background:var(--background);padding:2rem 1rem">
+    <div style="max-width:44rem;margin:0 auto">
+
+        <!-- Header -->
+        <div style="display:flex;align-items:center;gap:1rem;margin-bottom:2.5rem">
+            <button class="btn btn-ghost btn-icon" @onclick="HandleBack">
+                <Icon Name="arrow-left" Size="18" />
+            </button>
+            <div>
+                <h1 style="font-size:1.5rem;font-weight:700;color:var(--foreground)">Register Company</h1>
+                <p style="font-size:0.875rem;color:var(--muted-foreground)">Step @_step of 5</p>
+            </div>
+        </div>
+
+        <!-- Step indicator -->
+        <div style="display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:2.5rem;overflow-x:auto;padding-bottom:0.5rem">
+            @for (int i = 1; i <= 5; i++)
+            {
+                var stepNum = i;
+                var isDone = _step > stepNum;
+                var isActive = _step == stepNum;
+                var labels = new[]{"General","Address","Roles","Hours","Overview"};
+                <div style="display:flex;align-items:flex-start">
+                    @if (i > 1)
+                    {
+                        <div style="width:2rem;height:2px;background:@(isDone ? "var(--success)" : "var(--border)");margin-top:1rem;flex-shrink:0;transition:background 0.3s"></div>
+                    }
+                    <div style="display:flex;flex-direction:column;align-items:center;gap:0.375rem">
+                        <div style="width:2rem;height:2rem;border-radius:9999px;border:2px solid @(isDone ? "var(--success)" : isActive ? "var(--primary)" : "var(--border)");background:@(isDone ? "var(--success)" : isActive ? "var(--primary)" : "var(--card)");color:@(isDone || isActive ? "#fff" : "var(--muted-foreground)");display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;transition:all 0.3s;flex-shrink:0">
+                            @if (isDone) { <Icon Name="check" Size="12" StrokeWidth="3" /> }
+                            else { <span>@stepNum</span> }
+                        </div>
+                        <span style="font-size:0.6875rem;font-weight:500;color:@(isActive ? "var(--foreground)" : isDone ? "var(--success)" : "var(--muted-foreground)");white-space:nowrap">@labels[stepNum-1]</span>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Step content -->
+        <div class="card card-xl" style="padding:2rem">
+            @if (_step == 1)
+            {
+                <h2 style="font-size:1.125rem;font-weight:700;color:var(--foreground);margin-bottom:1.5rem;display:flex;align-items:center;gap:0.5rem">
+                    <Icon Name="building2" Size="18" Style="color:hsl(123,25%,40%)" />General Information
+                </h2>
+                <div class="space-y-4">
+                    <div class="form-group">
+                        <label class="form-label">Company name <span style="color:var(--destructive)">*</span></label>
+                        <input class="form-input @(string.IsNullOrWhiteSpace(_name) && _validated ? "error" : "")"
+                               placeholder="e.g. Volta Caffeine" @bind="_name" @bind:event="oninput" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Company type <span style="color:var(--destructive)">*</span></label>
+                        <select class="form-input form-select" @bind="_type">
+                            <option value="">Select type...</option>
+                            @foreach (var t in _types) { <option value="@t">@t</option> }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-input form-textarea" placeholder="Briefly describe your company..." @bind="_description" rows="3"></textarea>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+                        <div class="form-group">
+                            <label class="form-label">Currency</label>
+                            <select class="form-input form-select" @bind="_currency">
+                                @foreach (var c in _currencies) { <option value="@c">@c</option> }
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Pay day</label>
+                            <input class="form-input" type="number" min="1" max="31" placeholder="10" @bind="_payDay" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Contact email <span style="color:var(--destructive)">*</span></label>
+                        <div class="input-wrapper">
+                            <span class="input-icon"><Icon Name="mail" Size="14" /></span>
+                            <input class="form-input" type="email" placeholder="contact@company.com" @bind="_contactEmail" @bind:event="oninput" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Phone</label>
+                        <div class="input-wrapper">
+                            <span class="input-icon"><Icon Name="phone" Size="14" /></span>
+                            <input class="form-input" type="tel" placeholder="+372 5000 0000" @bind="_phone" @bind:event="oninput" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Timezone</label>
+                        <select class="form-input form-select" @bind="_timezone">
+                            @foreach (var tz in _timezones) { <option value="@tz">@tz</option> }
+                        </select>
+                    </div>
+                </div>
+            }
+            else if (_step == 2)
+            {
+                <h2 style="font-size:1.125rem;font-weight:700;color:var(--foreground);margin-bottom:1.5rem;display:flex;align-items:center;gap:0.5rem">
+                    <Icon Name="map-pin" Size="18" Style="color:hsl(123,25%,40%)" />Address
+                </h2>
+                <div class="space-y-4">
+                    <div class="form-group">
+                        <label class="form-label">Country</label>
+                        <input class="form-input" placeholder="Estonia" @bind="_country" @bind:event="oninput" />
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+                        <div class="form-group">
+                            <label class="form-label">City <span style="color:var(--destructive)">*</span></label>
+                            <input class="form-input" placeholder="Tallinn" @bind="_city" @bind:event="oninput" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Postal code</label>
+                            <input class="form-input" placeholder="10115" @bind="_postalCode" @bind:event="oninput" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Street address</label>
+                        <input class="form-input" placeholder="Tartu mnt 45" @bind="_street" @bind:event="oninput" />
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+                        <div class="form-group">
+                            <label class="form-label">House number</label>
+                            <input class="form-input" placeholder="45" @bind="_houseNr" @bind:event="oninput" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Apartment</label>
+                            <input class="form-input" placeholder="12" @bind="_aptNr" @bind:event="oninput" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">County / State</label>
+                        <input class="form-input" placeholder="Harju County" @bind="_county" @bind:event="oninput" />
+                    </div>
+                </div>
+            }
+            else if (_step == 3)
+            {
+                <h2 style="font-size:1.125rem;font-weight:700;color:var(--foreground);margin-bottom:1.5rem;display:flex;align-items:center;gap:0.5rem">
+                    <Icon Name="users" Size="18" Style="color:hsl(123,25%,40%)" />Roles
+                </h2>
+                <p style="font-size:0.9rem;color:var(--muted-foreground);margin-bottom:1.25rem">Define the roles employees can have in your company.</p>
+
+                @if (_suggestedRoles.ContainsKey(_type) && _suggestedRoles[_type].Length > 0)
+                {
+                    <div style="margin-bottom:1rem">
+                        <p style="font-size:0.8125rem;font-weight:500;color:var(--muted-foreground);margin-bottom:0.5rem">Suggested for @_type</p>
+                        <div style="display:flex;flex-wrap:wrap;gap:0.5rem">
+                            @foreach (var r in _suggestedRoles[_type])
+                            {
+                                var role = r;
+                                if (!_roles.Contains(role))
+                                {
+                                    <button class="btn btn-outline btn-sm" style="border-radius:9999px" @onclick="() => _roles.Add(role)">
+                                        <Icon Name="plus" Size="12" />@role
+                                    </button>
+                                }
+                            }
+                        </div>
+                    </div>
+                }
+
+                <div style="display:flex;gap:0.5rem;margin-bottom:1rem">
+                    <input class="form-input" placeholder="Add a role..." @bind="_newRole" @bind:event="oninput"
+                           @onkeydown="@(e => { if (e.Key == "Enter") AddRole(); })" style="flex:1" />
+                    <button class="btn btn-primary" @onclick="AddRole">
+                        <Icon Name="plus" Size="15" />Add
+                    </button>
+                </div>
+
+                @if (_roles.Count > 0)
+                {
+                    <div style="display:flex;flex-wrap:wrap;gap:0.5rem">
+                        @foreach (var role in _roles.ToList())
+                        {
+                            var r = role;
+                            <div style="display:flex;align-items:center;gap:0.375rem;background:hsla(123,25%,78%,0.15);color:hsl(123,25%,35%);border:1px solid hsla(123,25%,78%,0.3);padding:0.3rem 0.625rem;border-radius:9999px;font-size:0.8125rem;font-weight:500">
+                                <span>@r</span>
+                                <button style="background:none;border:none;cursor:pointer;color:inherit;display:flex;align-items:center" @onclick="() => _roles.Remove(r)">
+                                    <Icon Name="x" Size="13" />
+                                </button>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p style="color:var(--muted-foreground);font-size:0.875rem;font-style:italic">No roles added yet. Add at least one role.</p>
+                }
+            }
+            else if (_step == 4)
+            {
+                <h2 style="font-size:1.125rem;font-weight:700;color:var(--foreground);margin-bottom:1.5rem;display:flex;align-items:center;gap:0.5rem">
+                    <Icon Name="clock" Size="18" Style="color:hsl(123,25%,40%)" />Operating Hours
+                </h2>
+                <div class="space-y-3">
+                    @foreach (var day in _days)
+                    {
+                        var d = day;
+                        var oh = _operatingHours[d.Key];
+                        <div style="display:flex;align-items:center;gap:1rem;padding:0.875rem;background:var(--surface-raised);border-radius:0.75rem">
+                            <button class="toggle-switch" @onclick="() => _operatingHours[d.Key] = oh with { Enabled = !oh.Enabled }" style="background:none;border:none;cursor:pointer;padding:0;display:flex;align-items:center;gap:0.5rem">
+                                <div class="toggle-track @(oh.Enabled ? "on" : "")">
+                                    <div class="toggle-thumb"></div>
+                                </div>
+                            </button>
+                            <span style="width:5rem;font-size:0.875rem;font-weight:500;color:@(oh.Enabled ? "var(--foreground)" : "var(--muted-foreground)")">@d.Label</span>
+                            @if (oh.Enabled)
+                            {
+                                <div style="display:flex;align-items:center;gap:0.5rem;flex:1">
+                                    <input class="form-input" type="time" value="@oh.Open"
+                                           @onchange="e => _operatingHours[d.Key] = oh with { Open = e.Value?.ToString() ?? oh.Open }"
+                                           style="height:2.25rem;padding:0 0.5rem;font-size:0.875rem;flex:1" />
+                                    <span style="color:var(--muted-foreground);font-size:0.875rem">–</span>
+                                    <input class="form-input" type="time" value="@oh.Close"
+                                           @onchange="e => _operatingHours[d.Key] = oh with { Close = e.Value?.ToString() ?? oh.Close }"
+                                           style="height:2.25rem;padding:0 0.5rem;font-size:0.875rem;flex:1" />
+                                </div>
+                            }
+                            else
+                            {
+                                <span style="font-size:0.875rem;color:var(--muted-foreground)">Closed</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else if (_step == 5)
+            {
+                <h2 style="font-size:1.125rem;font-weight:700;color:var(--foreground);margin-bottom:1.5rem;display:flex;align-items:center;gap:0.5rem">
+                    <Icon Name="check-circle" Size="18" Style="color:hsl(123,25%,40%)" />Overview
+                </h2>
+                <div class="space-y-4">
+                    @OverviewCard("General", new[]{
+                        ("Name", _name), ("Type", _type), ("Currency", _currency),
+                        ("Pay day", _payDay.ToString()), ("Email", _contactEmail), ("Timezone", _timezone)
+                    })
+                    @OverviewCard("Address", new[]{
+                        ("Country", _country), ("City", _city),
+                        ("Street", $"{_street} {_houseNr}{(string.IsNullOrEmpty(_aptNr) ? "" : "-"+_aptNr)}"),
+                        ("Postal code", _postalCode)
+                    })
+                    @if (_roles.Count > 0)
+                    {
+                        <div style="background:var(--surface-raised);border-radius:0.75rem;padding:1rem">
+                            <p style="font-size:0.8125rem;font-weight:600;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.625rem">Roles</p>
+                            <div style="display:flex;flex-wrap:wrap;gap:0.375rem">
+                                @foreach (var r in _roles) { <span class="badge badge-primary">@r</span> }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- Navigation buttons -->
+        <div style="display:flex;justify-content:space-between;margin-top:1.5rem;gap:1rem">
+            <button class="btn btn-outline" @onclick="HandleBack" style="min-width:7rem">
+                <Icon Name="arrow-left" Size="15" />@(_step == 1 ? "Cancel" : "Back")
+            </button>
+            @if (_step < 5)
+            {
+                <button class="btn btn-gradient" @onclick="HandleNext" style="min-width:7rem">
+                    Next<Icon Name="arrow-right" Size="15" />
+                </button>
+            }
+            else
+            {
+                <button class="btn btn-gradient" @onclick="HandleSubmit" style="min-width:9rem">
+                    <Icon Name="check" Size="15" />Create company
+                </button>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private int _step = 1;
+    private bool _validated;
+
+    // Step 1
+    private string _name = "";
+    private string _type = "";
+    private string _description = "";
+    private string _currency = "EUR";
+    private string _contactEmail = "";
+    private string _phone = "";
+    private string _timezone = "Europe/Tallinn";
+    private int _payDay = 10;
+
+    // Step 2
+    private string _country = "Estonia";
+    private string _city = "";
+    private string _postalCode = "";
+    private string _street = "";
+    private string _houseNr = "";
+    private string _aptNr = "";
+    private string _county = "";
+
+    // Step 3
+    private List<string> _roles = new();
+    private string _newRole = "";
+
+    private readonly string[] _types = { "Restaurant","Retail","Office","Warehouse","Service","Other" };
+    private readonly string[] _currencies = { "EUR","USD","GBP","SEK","NOK" };
+    private readonly string[] _timezones = { "Europe/Tallinn","Europe/Helsinki","Europe/Riga","Europe/Vilnius","UTC" };
+
+    private readonly Dictionary<string, string[]> _suggestedRoles = new()
+    {
+        ["Restaurant"] = new[]{"Chef","Server","Bartender","Head Chef","Dishwasher","Administrator"},
+        ["Retail"]     = new[]{"Sales Associate","Cashier","Warehouse Worker","Store Manager"},
+        ["Office"]     = new[]{"Accountant","Secretary","Project Manager","IT Support"},
+        ["Warehouse"]  = new[]{"Warehouse Worker","Picker","Driver","Warehouse Manager"},
+        ["Service"]    = new[]{"Attendant","Manager","Cleaner","Technician"},
+        ["Other"]      = new[]{"Employee","Manager","Assistant"},
+    };
+
+    private readonly List<(string Key, string Label)> _days = new()
+    {
+        ("monday","Monday"),("tuesday","Tuesday"),("wednesday","Wednesday"),("thursday","Thursday"),
+        ("friday","Friday"),("saturday","Saturday"),("sunday","Sunday"),
+    };
+
+    private Dictionary<string, OperatingDay> _operatingHours = new()
+    {
+        ["monday"]    = new(true,  "09:00","17:00"),
+        ["tuesday"]   = new(true,  "09:00","17:00"),
+        ["wednesday"] = new(true,  "09:00","17:00"),
+        ["thursday"]  = new(true,  "09:00","17:00"),
+        ["friday"]    = new(true,  "09:00","17:00"),
+        ["saturday"]  = new(false, "10:00","15:00"),
+        ["sunday"]    = new(false, "10:00","15:00"),
+    };
+
+    private void HandleBack()
+    {
+        if (_step == 1) Nav.NavigateTo("/my-businesses");
+        else _step--;
+    }
+
+    private void HandleNext()
+    {
+        _validated = true;
+        if (_step == 1)
+        {
+            if (string.IsNullOrWhiteSpace(_name)) return;
+            if (string.IsNullOrWhiteSpace(_type)) return;
+            if (string.IsNullOrWhiteSpace(_contactEmail)) return;
+        }
+        else if (_step == 2)
+        {
+            if (string.IsNullOrWhiteSpace(_city)) return;
+        }
+        _validated = false;
+        _step++;
+    }
+
+    private void HandleSubmit()
+    {
+        // TODO: call API to create company
+        Nav.NavigateTo("/my-businesses");
+    }
+
+    private void AddRole()
+    {
+        if (!string.IsNullOrWhiteSpace(_newRole) && !_roles.Contains(_newRole.Trim()))
+        {
+            _roles.Add(_newRole.Trim());
+            _newRole = "";
+        }
+    }
+
+    record OperatingDay(bool Enabled, string Open, string Close);
+
+    private RenderFragment OverviewCard(string title, (string Label, string Value)[] rows) => __builder =>
+    {
+        __builder.OpenElement(0, "div");
+        __builder.AddAttribute(1, "style", "background:var(--surface-raised);border-radius:0.75rem;padding:1rem");
+        __builder.OpenElement(2, "p");
+        __builder.AddAttribute(3, "style", "font-size:0.8125rem;font-weight:600;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.625rem");
+        __builder.AddContent(4, title);
+        __builder.CloseElement();
+        foreach (var (label, value) in rows)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                __builder.OpenElement(5, "div");
+                __builder.AddAttribute(6, "style", "display:flex;justify-content:space-between;padding:0.375rem 0;border-bottom:1px solid var(--border);font-size:0.875rem;gap:1rem");
+                __builder.OpenElement(7, "span");
+                __builder.AddAttribute(8, "style", "color:var(--muted-foreground)");
+                __builder.AddContent(9, label);
+                __builder.CloseElement();
+                __builder.OpenElement(10, "span");
+                __builder.AddAttribute(11, "style", "color:var(--foreground);font-weight:500;text-align:right");
+                __builder.AddContent(12, value);
+                __builder.CloseElement();
+                __builder.CloseElement();
+            }
+        }
+        __builder.CloseElement();
+    };
+}

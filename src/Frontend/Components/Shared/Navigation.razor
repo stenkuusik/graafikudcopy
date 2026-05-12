@@ -1,0 +1,92 @@
+@inject NavigationManager Nav
+@inject LocalizationService L
+@implements IDisposable
+
+<div style="position:relative">
+    <header class="nav-bar">
+        <!-- Mobile menu button -->
+        <button class="nav-mobile-btn" @onclick="ToggleMobile">
+            @if (_mobileOpen)
+            {
+                <Icon Name="x" Size="20" />
+            }
+            else
+            {
+                <Icon Name="menu" Size="20" />
+            }
+        </button>
+
+        <!-- Desktop nav -->
+        <nav class="nav-links">
+            @foreach (var item in NavItems)
+            {
+                <a href="@item.Path"
+                   class="nav-link @(IsActive(item.Path) ? "active" : "")">
+                    <Icon Name="@item.Icon" Size="18" />
+                    <span>@item.Label</span>
+                </a>
+            }
+        </nav>
+
+        <!-- Right side -->
+        <div class="nav-right">
+            <div class="nav-user-badge">
+                <span class="nav-user-dot"></span>
+                <span>@UserName</span>
+            </div>
+            <a href="/settings" class="theme-toggle" title="Settings">
+                <Icon Name="settings" Size="18" />
+            </a>
+            <a href="/profile" class="nav-avatar">
+                <div class="avatar avatar-md" style="background:var(--my-shift);color:var(--my-shift-fg)">
+                    @Initials
+                </div>
+            </a>
+        </div>
+    </header>
+
+    <!-- Mobile dropdown -->
+    @if (_mobileOpen)
+    {
+        <div class="nav-mobile-menu">
+            <nav class="nav-mobile-inner">
+                @foreach (var item in NavItems)
+                {
+                    <a href="@item.Path"
+                       class="nav-mobile-link @(IsActive(item.Path) ? "active" : "")"
+                       @onclick="CloseMobile">
+                        <Icon Name="@item.Icon" Size="20" />
+                        <span>@item.Label</span>
+                    </a>
+                }
+            </nav>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string UserName { get; set; } = "Kaarel Kask";
+    [Parameter] public string Initials { get; set; } = "KK";
+
+    private bool _mobileOpen;
+
+    private List<(string Label, string Icon, string Path)> NavItems => new()
+    {
+        (L["nav.shifts"],   "clock",        "/home"),
+        (L["nav.salary"],   "dollar",       "/salary"),
+        (L["nav.admin"],    "shield-check", "/admin"),
+        (L["nav.analysis"], "bar-chart",    "/analysis"),
+    };
+
+    private bool IsActive(string path) =>
+        Nav.Uri.Contains(path, StringComparison.OrdinalIgnoreCase);
+
+    protected override void OnInitialized() =>
+        L.OnLanguageChanged += StateHasChanged;
+
+    public void Dispose() =>
+        L.OnLanguageChanged -= StateHasChanged;
+
+    private void ToggleMobile() => _mobileOpen = !_mobileOpen;
+    private void CloseMobile()  => _mobileOpen = false;
+}

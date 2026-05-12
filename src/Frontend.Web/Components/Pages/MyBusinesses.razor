@@ -1,0 +1,241 @@
+@page "/my-businesses"
+@inject ICompanyClient CompanyClient
+@inject NavigationManager Navigation
+@inject Frontend.Web.Services.RoleService RoleService
+@inject Frontend.Web.Services.AuthStateService AuthState
+
+<PageTitle>Companies</PageTitle>
+
+<div style="min-height:100vh;background:var(--background);">
+    <!-- Header -->
+    <header style="border-bottom:1px solid var(--border);background:var(--card);">
+        <div style="max-width:64rem;margin:0 auto;padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;">
+            <div style="display:flex;align-items:center;gap:0.75rem;">
+                <div style="width:2rem;height:2rem;border-radius:999px;background:var(--foreground);display:flex;align-items:center;justify-content:center;">
+                    <span style="color:var(--card);font-size:0.875rem;font-weight:700;">B</span>
+                </div>
+                <span style="font-size:1.25rem;font-weight:700;color:var(--foreground);">Buka</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:1rem;">
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <div style="width:2.25rem;height:2.25rem;border-radius:999px;background:var(--foreground);display:flex;align-items:center;justify-content:center;">
+                        <span style="color:var(--card);font-size:0.875rem;font-weight:600;">@(string.IsNullOrEmpty(_data?.UserName) ? "U" : _data!.UserName[..1].ToUpperInvariant())</span>
+                    </div>
+                    <span style="font-size:0.875rem;font-weight:500;color:var(--foreground);">Hi, @(_data?.UserName ?? "User")</span>
+                </div>
+                <button type="button" style="background:transparent;border:none;padding:0.5rem;border-radius:0.5rem;cursor:pointer;color:var(--muted-foreground);display:flex;align-items:center;" title="Log out" @onclick='() => Navigation.NavigateTo("/login")'>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main style="max-width:64rem;margin:0 auto;padding:2.5rem 1.5rem;">
+        <!-- Top Row -->
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:2rem;">
+            <h1 style="margin:0;font-size:1.875rem;font-weight:700;color:var(--foreground);">Companies</h1>
+            <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+                <button type="button" class="btn" style="border:1px solid var(--border);background:transparent;color:var(--foreground);border-radius:0.75rem;padding:0.5rem 1rem;display:inline-flex;align-items:center;gap:0.5rem;" @onclick='() => { _joinDialogOpen = true; _joinSubmitted = false; }'>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                    Join with code
+                </button>
+                <button type="button" class="btn btn-default" style="border-radius:0.75rem;padding:0.5rem 1rem;background:linear-gradient(to right,var(--primary),hsl(131 8% 52%));display:inline-flex;align-items:center;gap:0.5rem;" @onclick='() => Navigation.NavigateTo("/register-company")'>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    Add new company
+                </button>
+            </div>
+        </div>
+
+        @if ((_data?.Businesses.Count ?? 0) > 3)
+        {
+            <div style="margin-bottom:1.5rem;position:relative;max-width:22rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;left:0.75rem;top:50%;transform:translateY(-50%);color:var(--muted-foreground);"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <InputText class="text-input" style="padding-left:2.5rem;height:2.75rem;border-radius:0.75rem;" @bind-Value="_search" placeholder="Search companies..." />
+            </div>
+        }
+
+        @if (FilteredBusinesses.Count > 0)
+        {
+            <!-- Managing section (Owner / Manager / Scheduler) -->
+            @if (AdminBusinesses.Count > 0)
+            {
+                <div style="margin-bottom:2rem;">
+                    <div style="display:flex;align-items:center;gap:0.625rem;margin-bottom:1rem;">
+                        <div style="width:1.75rem;height:1.75rem;border-radius:0.5rem;background:hsl(131 8% 58% / 0.12);display:flex;align-items:center;justify-content:center;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        </div>
+                        <h2 style="margin:0;font-size:1.125rem;font-weight:600;color:var(--foreground);">Managing</h2>
+                        <span style="font-size:0.6875rem;font-weight:600;padding:0.15rem 0.5rem;border-radius:999px;background:hsl(131 8% 58% / 0.1);color:var(--primary);">@AdminBusinesses.Count</span>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;">
+                        @foreach (var company in AdminBusinesses)
+                        {
+                            <button type="button" style="background:var(--card);border:1px solid hsl(131 8% 88% / 0.5);border-radius:1rem;padding:1.5rem;text-align:left;cursor:pointer;transition:all 0.3s ease;display:block;width:100%;" class="business-card-btn" @onclick="() => EnterCompany(company)">
+                                <div style="width:3rem;height:3rem;border-radius:0.75rem;background:hsl(131 8% 58% / 0.1);display:flex;align-items:center;justify-content:center;margin-bottom:1rem;">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><path d="M6 22V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v18"></path><path d="M6 12H4a1 1 0 0 0-1 1v9"></path><path d="M18 9h2a1 1 0 0 1 1 1v12"></path><path d="M10 6h4"></path><path d="M10 10h4"></path><path d="M10 14h4"></path><path d="M10 18h4"></path></svg>
+                                </div>
+                                <h3 style="font-weight:600;color:var(--foreground);font-size:1.125rem;margin:0 0 0.25rem;">@company.Name</h3>
+                                <p style="font-size:0.875rem;color:var(--primary);font-weight:500;margin:0;">@company.Role</p>
+                                <p style="font-size:0.75rem;color:var(--muted-foreground);margin:0.5rem 0 0;font-family:monospace;opacity:0.6;">@company.Code</p>
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+
+            <!-- Working at section (Worker) -->
+            @if (WorkerBusinesses.Count > 0)
+            {
+                <div style="margin-bottom:2rem;">
+                    <div style="display:flex;align-items:center;gap:0.625rem;margin-bottom:1rem;">
+                        <div style="width:1.75rem;height:1.75rem;border-radius:0.5rem;background:hsl(196 24% 46% / 0.12);display:flex;align-items:center;justify-content:center;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="hsl(196 24% 46%)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        </div>
+                        <h2 style="margin:0;font-size:1.125rem;font-weight:600;color:var(--foreground);">Working at</h2>
+                        <span style="font-size:0.6875rem;font-weight:600;padding:0.15rem 0.5rem;border-radius:999px;background:hsl(196 24% 46% / 0.1);color:hsl(196 24% 46%);">@WorkerBusinesses.Count</span>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;">
+                        @foreach (var company in WorkerBusinesses)
+                        {
+                            <button type="button" style="background:var(--card);border:1px solid hsl(196 24% 46% / 0.2);border-radius:1rem;padding:1.5rem;text-align:left;cursor:pointer;transition:all 0.3s ease;display:block;width:100%;border-left:3px solid hsl(196 24% 46% / 0.5);" class="business-card-btn" @onclick="() => EnterCompany(company)">
+                                <div style="width:3rem;height:3rem;border-radius:0.75rem;background:hsl(196 24% 46% / 0.08);display:flex;align-items:center;justify-content:center;margin-bottom:1rem;">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="hsl(196 24% 46%)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                </div>
+                                <h3 style="font-weight:600;color:var(--foreground);font-size:1.125rem;margin:0 0 0.25rem;">@company.Name</h3>
+                                <p style="font-size:0.875rem;color:hsl(196 24% 46%);font-weight:500;margin:0;">@company.Role</p>
+                                <p style="font-size:0.75rem;color:var(--muted-foreground);margin:0.5rem 0 0;font-family:monospace;opacity:0.6;">@company.Code</p>
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div style="max-width:22rem;">
+                <div style="background:var(--card);border:1px solid hsl(131 8% 88% / 0.5);border-radius:1rem;padding:2rem;text-align:center;">
+                    <div style="width:4rem;height:4rem;border-radius:1rem;background:hsl(131 8% 91% / 0.5);display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:hsl(131 5% 43% / 0.5);"><path d="M6 22V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v18"></path><path d="M6 12H4a1 1 0 0 0-1 1v9"></path><path d="M18 9h2a1 1 0 0 1 1 1v12"></path><path d="M10 6h4"></path><path d="M10 10h4"></path><path d="M10 14h4"></path><path d="M10 18h4"></path></svg>
+                    </div>
+                    <p style="margin:0;color:var(--muted-foreground);">You are not currently associated with any company.</p>
+                    <p style="margin:0.5rem 0 0;font-size:0.875rem;color:var(--muted-foreground);">
+                        <button type="button" class="mock-inline-link" @onclick='() => { _joinDialogOpen = true; _joinSubmitted = false; }'>Join a company</button>
+                        &nbsp;with a code or wait for an invite from your manager.
+                    </p>
+                </div>
+            </div>
+        }
+    </main>
+</div>
+
+<!-- Join with Code Dialog -->
+@if (_joinDialogOpen)
+{
+    <div class="mock-dialog-backdrop" @onclick="CloseJoinDialog">
+        <div style="background:var(--card);border-radius:1rem;box-shadow:var(--shadow-elevated);border:1px solid hsl(131 8% 88% / 0.5);padding:2rem;width:100%;max-width:28rem;margin:1rem;" @onclick:stopPropagation="true">
+            @if (!_joinSubmitted)
+            {
+                <h2 style="margin:0 0 0.5rem;font-size:1.25rem;font-weight:700;">Join a company</h2>
+                <p style="margin:0 0 1.5rem;font-size:0.875rem;color:var(--muted-foreground);">Enter the company code you received from your manager</p>
+                <EditForm Model="_joinModel" OnSubmit="SubmitJoinCode" style="display:grid;gap:1.25rem;">
+                    <InputText class="text-input" style="height:3rem;text-align:center;font-size:1.125rem;letter-spacing:0.18em;font-family:monospace;text-transform:uppercase;" @bind-Value="_joinModel.Code" placeholder="e.g. GR-ABC12" />
+                    <div style="display:flex;gap:0.75rem;">
+                        <button type="button" class="btn" style="flex:1;height:2.75rem;border-radius:0.75rem;border:1px solid var(--border);background:transparent;color:var(--foreground);" @onclick="CloseJoinDialog">Cancel</button>
+                        <button type="submit" class="btn btn-default" style="flex:1;height:2.75rem;border-radius:0.75rem;background:linear-gradient(to right,var(--primary),hsl(131 8% 52%));">Join</button>
+                    </div>
+                </EditForm>
+            }
+            else
+            {
+                <div style="text-align:center;padding:1rem 0;">
+                    <div style="width:4rem;height:4rem;border-radius:999px;background:hsl(131 8% 58% / 0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><path d="M9 12l2 2 4-4"></path><circle cx="12" cy="12" r="10"></circle></svg>
+                    </div>
+                    <h2 style="font-size:1.25rem;font-weight:700;margin:0 0 0.5rem;">Request sent!</h2>
+                    <p style="font-size:0.875rem;color:var(--muted-foreground);margin:0 0 1.5rem;">Your join request has been sent to the company administrator. You'll be notified once they confirm your request.</p>
+                    <button type="button" class="btn btn-default" style="border-radius:0.75rem;padding:0.5rem 1.5rem;" @onclick="CloseJoinDialog">Got it</button>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private sealed class JoinCompanyModel
+    {
+        public string Code { get; set; } = string.Empty;
+    }
+
+    private MyBusinessesData? _data;
+    private bool _joinDialogOpen;
+    private bool _joinSubmitted;
+    private readonly JoinCompanyModel _joinModel = new();
+    private string _search = string.Empty;
+
+    private static readonly HashSet<string> AdminRoles = ["Owner", "Manager", "Scheduler"];
+
+    private List<BusinessSummary> FilteredBusinesses => (_data?.Businesses ?? [])
+        .Where(b => string.IsNullOrWhiteSpace(_search) || b.Name.Contains(_search, StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    private List<BusinessSummary> AdminBusinesses => FilteredBusinesses
+        .Where(b => AdminRoles.Contains(b.Role))
+        .ToList();
+
+    private List<BusinessSummary> WorkerBusinesses => FilteredBusinesses
+        .Where(b => !AdminRoles.Contains(b.Role))
+        .ToList();
+
+    // Source-of-truth list from DB (carries EmployeeId/JobTitle/Status needed for AuthState).
+    private List<DbBusinessSummary> _dbBusinesses = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _dbBusinesses = await CompanyClient.GetMyBusinessesFromDbAsync();
+        // Map DB rows → BusinessSummary for the UI templates designed against that shape.
+        var businesses = _dbBusinesses
+            .Select(b => new BusinessSummary(b.Id.ToString(), b.Name, b.JobTitle, "", b.City ?? string.Empty))
+            .ToList();
+        _data = new MyBusinessesData(
+            UserName: AuthState.FullName ?? AuthState.FirstName ?? "User",
+            Businesses: businesses,
+            SuggestedJoinCode: string.Empty);
+        _joinModel.Code = _data.SuggestedJoinCode;
+    }
+
+    private void CloseJoinDialog()
+    {
+        _joinDialogOpen = false;
+        _joinSubmitted = false;
+        _joinModel.Code = _data?.SuggestedJoinCode ?? string.Empty;
+    }
+
+    private void SubmitJoinCode()
+    {
+        if (!string.IsNullOrWhiteSpace(_joinModel.Code))
+        {
+            _joinSubmitted = true;
+        }
+    }
+
+    private void EnterCompany(BusinessSummary company)
+    {
+        // Persist establishment selection in AuthState so subsequent pages can fetch the right
+        // shifts/employees/payroll. We need the EmployeeId from the source DB row.
+        if (int.TryParse(company.Id, out var establishmentId))
+        {
+            var dbRow = _dbBusinesses.FirstOrDefault(b => b.Id == establishmentId);
+            if (dbRow is not null)
+                AuthState.SetEstablishment(dbRow.Id, dbRow.EmployeeId, dbRow.JobTitle, dbRow.Name);
+        }
+        RoleService.SetRole(company.Role, company.Name);
+        Navigation.NavigateTo("/home");
+    }
+
+    private void EnterDbCompany(DbBusinessSummary company)
+    {
+        RoleService.SetRole(company.JobTitle, company.Name, company.Id);
+        var destination = company.JobTitle == "Worker" ? "/worker-home" : "/home";
+        Navigation.NavigateTo(destination);
+    }
+}

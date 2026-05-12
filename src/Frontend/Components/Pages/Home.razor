@@ -1,0 +1,427 @@
+@page "/home"
+@layout Layout.AppLayout
+
+<div style="display:flex;height:calc(100vh - 57px);overflow:hidden">
+
+    <!-- Team sidebar -->
+    @if (_sidebarOpen)
+    {
+        <aside style="width:13rem;flex-shrink:0;border-right:1px solid var(--border);background:var(--card);display:flex;flex-direction:column;overflow-y:auto">
+            <div style="padding:0.75rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+                <span style="font-size:0.75rem;font-weight:600;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.05em">Team</span>
+            </div>
+            <div style="padding:0.75rem;flex:1;font-size:0.8125rem">
+                @foreach (var cafeId in _selectedCafes)
+                {
+                    var team = _teamByCafe.ContainsKey(cafeId) ? _teamByCafe[cafeId] : null;
+                    if (team == null) continue;
+                    var cafeName = _cafes.Find(c => c.Id == cafeId)?.Name ?? "";
+                    <div style="margin-bottom:1rem">
+                        <p style="font-size:0.7rem;font-weight:600;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.375rem">@cafeName</p>
+                        @foreach (var m in team.Managers.Concat(team.Members))
+                        {
+                            <div style="display:flex;align-items:center;gap:0.5rem;padding:0.25rem 0">
+                                <div class="avatar" style="width:1.5rem;height:1.5rem;font-size:0.625rem;background:var(--muted);color:var(--muted-foreground);flex-shrink:0">
+                                    @(string.Concat(m.Name.Split(' ').Take(2).Select(p => p[0])))
+                                </div>
+                                <div style="overflow:hidden">
+                                    <div style="color:var(--foreground);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@m.Name</div>
+                                    <div style="font-size:0.7rem;color:var(--muted-foreground)">@m.Role</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </aside>
+    }
+
+    <!-- Main area -->
+    <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0">
+
+        <!-- Toolbar -->
+        <div style="border-bottom:1px solid var(--border);background:var(--card);padding:0.625rem 0.875rem;display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;flex-shrink:0">
+            <button class="btn btn-ghost btn-sm" @onclick="() => _sidebarOpen = !_sidebarOpen" title="Toggle sidebar">
+                <Icon Name="panel-left" Size="15" />
+            </button>
+
+            <div style="display:flex;align-items:center;gap:0.25rem">
+                <button class="btn btn-ghost btn-sm" @onclick="PrevMonth"><Icon Name="chevron-left" Size="15" /></button>
+                <span style="font-size:0.9375rem;font-weight:600;color:var(--foreground);min-width:8.5rem;text-align:center">
+                    @_currentMonth.ToString("MMMM yyyy")
+                </span>
+                <button class="btn btn-ghost btn-sm" @onclick="NextMonth"><Icon Name="chevron-right" Size="15" /></button>
+            </div>
+
+            <div style="display:flex;background:var(--muted);border-radius:0.5rem;padding:2px;gap:2px">
+                <button class="btn btn-sm @(_viewMode == "month" ? "btn-primary" : "btn-ghost")" style="padding:0.2rem 0.5rem;font-size:0.8125rem" @onclick='() => _viewMode = "month"'>Month</button>
+                <button class="btn btn-sm @(_viewMode == "week" ? "btn-primary" : "btn-ghost")" style="padding:0.2rem 0.5rem;font-size:0.8125rem" @onclick='() => _viewMode = "week"'>Week</button>
+            </div>
+
+            <div style="display:flex;background:var(--muted);border-radius:0.5rem;padding:2px;gap:2px">
+                <button class="btn btn-sm @(_displayMode == "hours" ? "btn-primary" : "btn-ghost")" style="padding:0.2rem 0.5rem;font-size:0.8125rem" @onclick='() => _displayMode = "hours"'>
+                    <Icon Name="clock" Size="12" />Hours
+                </button>
+                <button class="btn btn-sm @(_displayMode == "salary" ? "btn-primary" : "btn-ghost")" style="padding:0.2rem 0.5rem;font-size:0.8125rem" @onclick='() => _displayMode = "salary"'>
+                    <Icon Name="euro" Size="12" />Salary
+                </button>
+            </div>
+
+            <!-- Café filter -->
+            <div style="position:relative">
+                <button class="btn btn-outline btn-sm" @onclick="() => _cafeOpen = !_cafeOpen">
+                    <Icon Name="building2" Size="13" />
+                    @(_selectedCafes.Count == 1 ? (_cafes.Find(c=>c.Id==_selectedCafes[0])?.Name ?? "Cafés") : $"{_selectedCafes.Count} cafés")
+                    <Icon Name="chevron-down" Size="12" />
+                </button>
+                @if (_cafeOpen)
+                {
+                    <div class="dropdown-menu">
+                        @foreach (var cafe in _cafes)
+                        {
+                            var c = cafe;
+                            <button class="dropdown-item" @onclick="() => ToggleCafe(c.Id)">
+                                <div class="checkbox-box @(_selectedCafes.Contains(c.Id) ? "checked" : "")">
+                                    @if (_selectedCafes.Contains(c.Id)) { <Icon Name="check" Size="10" StrokeWidth="3" /> }
+                                </div>
+                                @c.Name @(c.IsMyCafe ? "★" : "")
+                            </button>
+                        }
+                        <div style="border-top:1px solid var(--border);padding:0.25rem 0.375rem">
+                            <button class="btn btn-ghost btn-sm btn-full" @onclick="SelectMyCafes">My cafés only</button>
+                        </div>
+                    </div>
+                    <div style="position:fixed;inset:0;z-index:-1" @onclick="() => _cafeOpen = false"></div>
+                }
+            </div>
+
+            <!-- Filter chips -->
+            <div style="display:flex;align-items:center;gap:0.25rem">
+                <button class="btn btn-sm" style="border-radius:9999px;padding:0.2rem 0.625rem;font-size:0.75rem;background:@(_showVacations ? "var(--vacation)" : "var(--muted)");color:@(_showVacations ? "var(--vacation-fg)" : "var(--muted-foreground)")"
+                        @onclick="() => _showVacations = !_showVacations">Vacations</button>
+                <button class="btn btn-sm" style="border-radius:9999px;padding:0.2rem 0.625rem;font-size:0.75rem;background:@(_showSick ? "var(--sick)" : "var(--muted)");color:@(_showSick ? "var(--sick-fg)" : "var(--muted-foreground)")"
+                        @onclick="() => _showSick = !_showSick">Sick</button>
+                <button class="btn btn-sm" style="border-radius:9999px;padding:0.2rem 0.625rem;font-size:0.75rem;background:@(_showDaysOff ? "var(--dayoff)" : "var(--muted)");color:@(_showDaysOff ? "var(--dayoff-fg)" : "var(--muted-foreground)")"
+                        @onclick="() => _showDaysOff = !_showDaysOff">Days off</button>
+            </div>
+
+            <div style="margin-left:auto;display:flex;gap:0.375rem">
+                <button class="btn btn-gradient btn-sm" @onclick="() => _vacationOpen = true">
+                    <Icon Name="palmtree" Size="13" />Vacation
+                </button>
+                <button class="btn btn-outline btn-sm" @onclick="() => _sickOpen = true">
+                    <Icon Name="stethoscope" Size="13" />Sick leave
+                </button>
+            </div>
+        </div>
+
+        <!-- Summary bar -->
+        <div style="background:var(--surface-raised);border-bottom:1px solid var(--border);padding:0.5rem 1rem;display:flex;align-items:center;gap:1.5rem;font-size:0.8125rem;overflow-x:auto;flex-shrink:0">
+            <div style="display:flex;align-items:center;gap:0.375rem">
+                <Icon Name="clock" Size="13" Style="color:var(--muted-foreground)" />
+                <span style="font-weight:600;color:var(--foreground)">@MyHours.ToString("F1")</span>
+                <span style="color:var(--muted-foreground)">hours this month</span>
+            </div>
+            @if (_displayMode == "salary")
+            {
+                <div style="display:flex;align-items:center;gap:0.375rem">
+                    <Icon Name="euro" Size="13" Style="color:var(--muted-foreground)" />
+                    <span style="font-weight:600;color:var(--foreground)">@((MyHours * _hourlyRate).ToString("F2"))€</span>
+                    <span style="color:var(--muted-foreground)">earned</span>
+                </div>
+            }
+            <div style="color:var(--muted-foreground)">@MyShifts.Count shift(s)</div>
+        </div>
+
+        <!-- Calendar -->
+        <div style="flex:1;overflow-y:auto;padding:0.75rem">
+            @if (_viewMode == "month")
+            {
+                <div class="calendar-grid">
+                    @foreach (var day in new[]{"Mon","Tue","Wed","Thu","Fri","Sat","Sun"})
+                    {
+                        <div class="calendar-header-cell">@day</div>
+                    }
+                    @foreach (var cell in CalendarCells)
+                    {
+                        var c = cell;
+                        <div class="calendar-cell @(c.IsOtherMonth ? "other-month" : "") @(c.IsToday ? "today" : "")"
+                             @onclick="() => OpenDay(c.Date)">
+                            <div class="calendar-day-num @(c.IsToday ? "today" : "")">@c.Date.Day</div>
+                            @foreach (var s in GetShiftsForDay(c.Date).Take(4))
+                            {
+                                <div class="shift-chip @GetShiftClass(s)">
+                                    @s.Name @s.Time.Split('-')[0]
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div style="overflow-x:auto">
+                    <div style="display:grid;grid-template-columns:3.5rem repeat(7,1fr);min-width:600px;border:1px solid var(--border);border-radius:0.5rem;overflow:hidden">
+                        <div style="background:var(--surface-raised);border-right:1px solid var(--border);border-bottom:1px solid var(--border)"></div>
+                        @foreach (var day in WeekDays)
+                        {
+                            var d = day;
+                            <div style="background:var(--surface-raised);padding:0.375rem;text-align:center;border-right:1px solid var(--border);border-bottom:1px solid var(--border)">
+                                <div style="font-size:0.7rem;color:var(--muted-foreground);text-transform:uppercase">@d.ToString("ddd")</div>
+                                <div style="font-size:0.9375rem;font-weight:@(d.Date == DateTime.Today ? "700" : "500");color:var(--foreground)">@d.Day</div>
+                            </div>
+                        }
+                        @for (int h = 7; h <= 21; h++)
+                        {
+                            var hour = h;
+                            <div style="background:var(--surface-raised);padding:0.25rem 0.375rem;text-align:right;border-right:1px solid var(--border);border-bottom:1px solid var(--border);font-size:0.7rem;color:var(--muted-foreground)">@($"{hour:D2}:00")</div>
+                            @foreach (var day in WeekDays)
+                            {
+                                var d = day;
+                                <div style="min-height:2.25rem;border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:2px;background:var(--card)" @onclick="() => OpenDay(d.Date)">
+                                    @foreach (var s in GetShiftsForHour(d.Date, hour))
+                                    {
+                                        <div class="shift-chip @GetShiftClass(s)">@s.Name</div>
+                                    }
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Day detail dialog -->
+@if (_dayDialogOpen && _selectedDay.HasValue)
+{
+    <div class="overlay" @onclick="() => _dayDialogOpen = false">
+        <div class="dialog" @onclick:stopPropagation="true">
+            <div class="dialog-header" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.25rem">
+                <span>@_selectedDay.Value.ToString("dddd, MMMM d")</span>
+                <button class="btn btn-ghost btn-icon btn-sm" @onclick="() => _dayDialogOpen = false"><Icon Name="x" Size="15" /></button>
+            </div>
+            <div class="dialog-body">
+                @{ var ds = GetShiftsForDay(_selectedDay.Value).ToList(); }
+                @if (!ds.Any())
+                {
+                    <p style="color:var(--muted-foreground);text-align:center;padding:1rem 0">No shifts scheduled</p>
+                }
+                else
+                {
+                    <div class="space-y-2">
+                        @foreach (var s in ds)
+                        {
+                            <div style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem;background:var(--surface-raised);border-radius:0.75rem">
+                                <div class="avatar avatar-sm" style="background:var(--primary);color:var(--primary-foreground)">
+                                    @s.Name[0]
+                                </div>
+                                <div style="flex:1">
+                                    <div style="font-weight:500;color:var(--foreground)">@s.Name</div>
+                                    <div style="font-size:0.8125rem;color:var(--muted-foreground)">@s.Time · @s.Location</div>
+                                </div>
+                                <span class="shift-chip @GetShiftClass(s)">@(s.Type == "morning" ? "AM" : s.Type == "evening" ? "PM" : "Full")</span>
+                            </div>
+                        }
+                    </div>
+                }
+                <button class="btn btn-outline btn-sm" style="margin-top:1rem" @onclick="() => { _dayDialogOpen = false; _swapOpen = true; }">
+                    <Icon Name="arrow-right" Size="13" />Request swap
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Vacation dialog -->
+@if (_vacationOpen)
+{
+    <div class="overlay" @onclick="() => _vacationOpen = false">
+        <div class="dialog" @onclick:stopPropagation="true">
+            <div class="dialog-header">Request vacation</div>
+            <div class="dialog-body">
+                <div class="space-y-4">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+                        <div class="form-group"><label class="form-label">Start date</label><input class="form-input" type="date" @bind="_vacStart" /></div>
+                        <div class="form-group"><label class="form-label">End date</label><input class="form-input" type="date" @bind="_vacEnd" /></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-input form-textarea" rows="2" @bind="_vacNote" placeholder="Any info for your manager..."></textarea>
+                    </div>
+                    <div style="display:flex;gap:0.5rem">
+                        <button class="btn btn-outline flex-1" @onclick="() => _vacationOpen = false">Cancel</button>
+                        <button class="btn btn-gradient flex-1" @onclick="() => _vacationOpen = false">Submit</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Sick leave dialog -->
+@if (_sickOpen)
+{
+    <div class="overlay" @onclick="() => _sickOpen = false">
+        <div class="dialog" @onclick:stopPropagation="true">
+            <div class="dialog-header">Report sick leave</div>
+            <div class="dialog-body">
+                <div class="space-y-4">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+                        <div class="form-group"><label class="form-label">From</label><input class="form-input" type="date" @bind="_sickStart" /></div>
+                        <div class="form-group"><label class="form-label">Until</label><input class="form-input" type="date" @bind="_sickEnd" /></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-input form-textarea" rows="2" @bind="_sickNote"></textarea>
+                    </div>
+                    <div style="display:flex;gap:0.5rem">
+                        <button class="btn btn-outline flex-1" @onclick="() => _sickOpen = false">Cancel</button>
+                        <button class="btn btn-gradient flex-1" @onclick="() => _sickOpen = false">Submit</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private DateTime _currentMonth = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private string _viewMode = "month";
+    private string _displayMode = "hours";
+    private bool _sidebarOpen = true;
+    private DateTime? _selectedDay;
+    private bool _dayDialogOpen;
+    private bool _vacationOpen;
+    private bool _sickOpen;
+    private bool _swapOpen;
+    private bool _cafeOpen;
+    private bool _showVacations = true;
+    private bool _showSick = true;
+    private bool _showDaysOff;
+    private List<string> _selectedCafes = new() { "volta" };
+    private double _hourlyRate = 7.25;
+    private string _currentUser = "Kaarel";
+
+    private DateTime _vacStart = DateTime.Today;
+    private DateTime _vacEnd = DateTime.Today.AddDays(7);
+    private string _vacNote = "";
+    private DateTime _sickStart = DateTime.Today;
+    private DateTime _sickEnd = DateTime.Today;
+    private string _sickNote = "";
+
+    private readonly List<CafeItem> _cafes = new()
+    {
+        new("volta","Volta",true), new("viru","Viru",true), new("harju","Harju",true),
+        new("kriisu","Kriisu",false), new("telliskivi","Telliskivi",false),
+    };
+
+    private readonly Dictionary<string, CafeTeam> _teamByCafe = new()
+    {
+        ["volta"] = new(new[]{new TM("Markus M.","Manager"),new TM("Katrit K.","Manager")},
+                        new[]{new TM("Kreete K.","Senior"),new TM("Anna L.","Senior"),new TM("Priit S.","Cashier")}),
+        ["viru"]  = new(new[]{new TM("Toomas R.","Manager")},
+                        new[]{new TM("Jaan M.","Barista"),new TM("Maris P.","Barista")}),
+        ["harju"] = new(new[]{new TM("Liina K.","Manager")},
+                        new[]{new TM("Tiina S.","Senior"),new TM("Kadri H.","Barista")}),
+    };
+
+    private readonly Dictionary<int, List<Shift>> _shifts = new()
+    {
+        [1]  = new(){new("Kaarel","7:30-13:30","morning","Volta"),new("Maria","13:30-21:30","evening","Volta"),new("Jaan","8:00-16:00","morning","Viru")},
+        [2]  = new(){new("Anna","7:30-13:30","morning","Volta"),new("Priit","7:30-21:30","full","Volta"),new("Maris","9:00-17:00","morning","Viru")},
+        [3]  = new(){new("Kaarel","13:30-21:30","evening","Volta"),new("Jaan","7:00-15:00","morning","Viru"),new("Kadri","12:00-20:00","evening","Harju")},
+        [4]  = new(){new("Maria","7:30-13:30","morning","Volta"),new("Kreete","13:30-21:30","evening","Volta"),new("Tiina","8:00-16:00","morning","Harju")},
+        [5]  = new(){new("Kaarel","7:30-15:30","morning","Volta"),new("Maris","10:00-18:00","evening","Viru"),new("Kadri","8:00-16:00","morning","Harju")},
+        [8]  = new(){new("Anna","7:30-13:30","morning","Volta"),new("Kaarel","13:30-21:30","evening","Volta"),new("Jaan","9:00-17:00","morning","Viru")},
+        [9]  = new(){new("Priit","7:30-15:30","morning","Volta"),new("Tiina","11:00-19:00","evening","Harju")},
+        [10] = new(){new("Kaarel","7:30-13:30","morning","Volta"),new("Kati","13:30-21:30","evening","Volta"),new("Maris","8:00-16:00","morning","Viru")},
+        [11] = new(){new("Maria","7:30-15:30","morning","Volta"),new("Jaan","10:00-18:00","evening","Viru")},
+        [15] = new(){new("Kaarel","7:30-13:30","morning","Volta"),new("Anna","13:30-21:30","evening","Volta")},
+        [16] = new(){new("Priit","7:30-15:30","morning","Volta"),new("Kadri","12:00-20:00","evening","Harju")},
+        [17] = new(){new("Kaarel","13:30-21:30","evening","Volta"),new("Maria","7:30-13:30","morning","Volta")},
+        [18] = new(){new("Jaan","9:00-17:00","morning","Viru"),new("Tiina","8:00-16:00","morning","Harju")},
+        [22] = new(){new("Kaarel","7:30-13:30","morning","Volta"),new("Anna","13:30-21:30","evening","Volta")},
+        [23] = new(){new("Maria","7:30-15:30","morning","Volta")},
+        [24] = new(){new("Kaarel","13:30-21:30","evening","Volta")},
+    };
+
+    private List<Shift> MyShifts => _shifts.Values
+        .SelectMany(s => s)
+        .Where(s => s.Name == _currentUser && _selectedCafes.Any(id => _cafes.Find(c=>c.Id==id)?.Name == s.Location))
+        .ToList();
+
+    private double MyHours => MyShifts.Sum(s =>
+    {
+        var p = s.Time.Split('-');
+        if (p.Length != 2) return 0;
+        return Math.Max(0, PT(p[1]) - PT(p[0]));
+    });
+
+    private double PT(string t)
+    {
+        var p = t.Split(':');
+        return p.Length == 2 && double.TryParse(p[0], out double h) && double.TryParse(p[1], out double m) ? h + m/60 : 0;
+    }
+
+    private IEnumerable<Shift> GetShiftsForDay(DateTime date)
+    {
+        if (date.Month != _currentMonth.Month || date.Year != _currentMonth.Year) return Enumerable.Empty<Shift>();
+        return (_shifts.TryGetValue(date.Day, out var s) ? s : Enumerable.Empty<Shift>())
+            .Where(sh => _selectedCafes.Any(id => _cafes.Find(c=>c.Id==id)?.Name == sh.Location));
+    }
+
+    private IEnumerable<Shift> GetShiftsForHour(DateTime date, int hour)
+        => GetShiftsForDay(date).Where(s => { var p = s.Time.Split('-'); return p.Length==2 && (int)PT(p[0]) == hour; });
+
+    private string GetShiftClass(Shift s) =>
+        s.Name == _currentUser ? "my-shift" : s.Type switch { "morning"=>"morning","evening"=>"evening","full"=>"full",_=>"morning" };
+
+    private List<CalCell> CalendarCells
+    {
+        get
+        {
+            var cells = new List<CalCell>();
+            var dow = (int)_currentMonth.DayOfWeek;
+            var offset = dow == 0 ? 6 : dow - 1;
+            var start = _currentMonth.AddDays(-offset);
+            for (int i = 0; i < 42; i++)
+            {
+                var d = start.AddDays(i);
+                cells.Add(new(d, d.Month != _currentMonth.Month, d.Date == DateTime.Today.Date));
+            }
+            return cells;
+        }
+    }
+
+    private List<DateTime> WeekDays
+    {
+        get
+        {
+            var dow = (int)_currentMonth.DayOfWeek;
+            var monday = _currentMonth.AddDays(dow == 0 ? -6 : -(dow-1));
+            return Enumerable.Range(0, 7).Select(i => monday.AddDays(i)).ToList();
+        }
+    }
+
+    private void PrevMonth() => _currentMonth = _currentMonth.AddMonths(-1);
+    private void NextMonth() => _currentMonth = _currentMonth.AddMonths(1);
+    private void OpenDay(DateTime d) { _selectedDay = d; _dayDialogOpen = true; }
+    private void ToggleCafe(string id)
+    {
+        if (_selectedCafes.Contains(id)) { if (_selectedCafes.Count > 1) _selectedCafes.Remove(id); }
+        else _selectedCafes.Add(id);
+    }
+    private void SelectMyCafes()
+    {
+        _selectedCafes = _cafes.Where(c => c.IsMyCafe).Select(c => c.Id).ToList();
+        _cafeOpen = false;
+    }
+
+    record CafeItem(string Id, string Name, bool IsMyCafe);
+    record CafeTeam(TM[] Managers, TM[] Members);
+    record TM(string Name, string Role);
+    record Shift(string Name, string Time, string Type, string Location);
+    record CalCell(DateTime Date, bool IsOtherMonth, bool IsToday);
+}

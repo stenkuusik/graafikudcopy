@@ -1,0 +1,852 @@
+@page "/worker-free-shifts"
+@inject Frontend.Web.Services.ToastService ToastService
+@inject Frontend.Web.Services.RoleService RoleService
+@inject Frontend.Web.Services.SickLeaveService SickLeaveService
+@implements IDisposable
+
+<PageTitle>Free Shifts</PageTitle>
+<WorkerNavigation />
+
+<div class="page-bg">
+    <div class="page-padded">
+
+        <div class="page-header-row">
+            <div>
+                <h1 class="page-title">Free Shifts</h1>
+                <p style="font-size:0.875rem;color:var(--muted-foreground);margin:0.2rem 0 0;">
+                    @AvailableShifts.Count() available to claim
+                </p>
+            </div>
+        </div>
+
+        @* ── SOS Section (admin-only) ── *@
+        @if (RoleService.IsAdmin && OpenSosShifts.Any())
+        {
+            <div style="margin-bottom:2rem;">
+                <!-- SOS header -->
+                <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.875rem;">
+                    <div style="display:flex;align-items:center;gap:0.5rem;padding:0.3rem 0.75rem;border-radius:999px;background:hsl(0 75% 50% / 0.1);border:1.5px solid hsl(0 72% 55% / 0.3);">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="hsl(0 72% 45%)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="animation:sos-pulse 1.4s ease-in-out infinite;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        <span style="font-size:0.8125rem;font-weight:700;color:hsl(0 65% 38%);letter-spacing:0.03em;">SOS</span>
+                        <span style="font-size:0.65rem;font-weight:700;padding:0.1rem 0.45rem;border-radius:999px;background:hsl(0 72% 50%);color:white;">@OpenSosShifts.Count()</span>
+                    </div>
+                </div>
+
+                <!-- SOS cards grid -->
+                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.75rem;">
+                    @foreach (var sos in OpenSosShifts)
+                    {
+                        var capturedSos = sos;
+                        var isSosClaimed = _sosClaimed.Contains(sos.Id);
+                        var isUrgentToday = sos.DayDate == DateTime.Today.ToString("d MMM");
+
+                        <div style="background:var(--card);border-radius:0.75rem;overflow:hidden;border:1.5px solid hsl(0 65% 55% / 0.35);border-top:3px solid hsl(0 72% 50%);@(isSosClaimed ? "opacity:0.5;" : "")">
+                            <!-- SOS stripe header -->
+                            <div style="background:hsl(0 72% 50% / 0.07);padding:0.375rem 0.75rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid hsl(0 65% 55% / 0.2);">
+                                <div style="display:flex;align-items:center;gap:0.375rem;">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="hsl(0 65% 42%)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+                                    <span style="font-size:0.6875rem;font-weight:700;color:hsl(0 65% 38%);letter-spacing:0.04em;">SICK LEAVE — NEEDS COVERAGE</span>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:0.375rem;">
+                                    <span style="font-size:0.6rem;font-weight:700;padding:0.1rem 0.4rem;border-radius:999px;background:hsl(38 80% 55% / 0.15);color:hsl(38 55% 32%);border:1px solid hsl(38 70% 55% / 0.3);">1.25× pay</span>
+                                @if (isUrgentToday)
+                                {
+                                    <span style="font-size:0.6rem;font-weight:800;padding:0.1rem 0.4rem;border-radius:999px;background:hsl(0 72% 50%);color:white;letter-spacing:0.05em;">URGENT TODAY</span>
+                                }
+                                @if (sos.IsHoliday)
+                                {
+                                    <span style="font-size:0.6rem;font-weight:700;padding:0.1rem 0.4rem;border-radius:999px;background:hsl(38 80% 55% / 0.15);color:hsl(38 55% 32%);border:1px solid hsl(38 70% 55% / 0.3);">@(HOLIDAY_MULTIPLIER)× pay</span>
+                                }
+                                </div>
+                            </div>
+
+                            <div style="padding:0.75rem 0.875rem;display:grid;gap:0.5rem;">
+                                <!-- Sick worker row -->
+                                <div style="display:flex;align-items:center;gap:0.5rem;">
+                                    <div style="flex:1;min-width:0;">
+                                        <div style="font-size:0.6rem;color:var(--muted-foreground);">called in sick</div>
+                                    </div>
+                                    <span style="font-size:0.625rem;font-weight:700;padding:0.15rem 0.5rem;border-radius:999px;background:hsl(0 72% 50% / 0.1);color:hsl(0 65% 38%);border:1px solid hsl(0 65% 55% / 0.2);">@sos.Type</span>
+                                </div>
+
+                                <!-- Shift details -->
+                                <div style="background:hsl(0 65% 55% / 0.05);border:1px solid hsl(0 65% 55% / 0.15);border-radius:0.5rem;padding:0.4rem 0.625rem;display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+                                    <div style="display:flex;align-items:center;gap:0.3rem;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--muted-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+                                        <span style="font-size:0.75rem;font-weight:600;color:var(--foreground);">@sos.DayOfWeek, @sos.DayDate</span>
+                                    </div>
+                                    <div style="display:flex;align-items:center;gap:0.3rem;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--muted-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                        <span style="font-size:0.75rem;color:var(--foreground);">@sos.Time</span>
+                                    </div>
+                                </div>
+
+                                <!-- Location + buttons row -->
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+                                    <div style="display:flex;align-items:center;gap:0.25rem;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--muted-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                                        <span style="font-size:0.75rem;color:var(--muted-foreground);">@sos.Location</span>
+                                    </div>
+                                    @if (isSosClaimed)
+                                    {
+                                        <div style="display:flex;align-items:center;gap:0.25rem;font-size:0.6875rem;font-weight:600;color:hsl(164 19% 36%);background:hsl(164 19% 40% / 0.1);padding:0.25rem 0.75rem;border-radius:0.5rem;">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                            Covered
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div style="display:flex;align-items:center;">
+                                            <button type="button" @onclick="() => ClaimSos(capturedSos)"
+                                                    style="display:flex;align-items:center;gap:0.25rem;padding:0.3rem 0.75rem;background:hsl(0 72% 50%);color:white;border:none;border-radius:0.5rem;font-size:0.75rem;font-weight:600;cursor:pointer;">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                                                Claim
+                                            </button>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+            </div>
+        }
+
+        @if (AvailableShifts.Any())
+        {
+            <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1.125rem;flex-wrap:wrap;">
+                <div style="display:flex;align-items:center;gap:0.5rem;padding:0.3rem 0.75rem;border-radius:999px;background:hsl(146 36% 46% / 0.1);border:1.5px solid hsl(146 36% 46% / 0.24);">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="hsl(146 42% 30%)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 7h18"/>
+                        <path d="M7 3v8"/>
+                        <path d="M17 13h4"/>
+                        <path d="M19 11v4"/>
+                        <path d="M6 18h7"/>
+                    </svg>
+                    <span style="font-size:0.8125rem;font-weight:700;color:hsl(146 42% 28%);letter-spacing:0.03em;">ALL FREE SHIFTS UP FOR GRABS</span>
+                    <span style="font-size:0.65rem;font-weight:700;padding:0.1rem 0.45rem;border-radius:999px;background:hsl(146 52% 34%);color:white;">@AvailableShifts.Count()</span>
+                </div>
+            </div>
+        }
+
+        <!-- Filter bar -->
+        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:1.5rem;flex-wrap:wrap;">
+            @foreach (var loc in new[] { "All", "Volta", "Viru", "Harju" })
+            {
+                var active = _locationFilter == loc;
+                var cnt = loc == "All" ? AvailableShifts.Count() : AvailableShifts.Count(s => s.Location == loc);
+                <button type="button" @onclick="() => _locationFilter = loc"
+                        style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.35rem 0.875rem;border-radius:999px;border:1.5px solid @(active ? "var(--primary)" : "var(--border)");background:@(active ? "var(--primary)" : "transparent");color:@(active ? "var(--primary-foreground)" : "var(--foreground)");font-size:0.8125rem;font-weight:500;cursor:pointer;transition:all 0.15s;">
+                    @loc
+                    @if (cnt > 0)
+                    {
+                        <span style="font-size:0.65rem;font-weight:700;padding:0.1rem 0.4rem;border-radius:999px;background:@(active ? "rgba(255,255,255,0.25)" : "hsl(102 14% 86%)");color:@(active ? "var(--primary-foreground)" : "var(--foreground)");">@cnt</span>
+                    }
+                </button>
+            }
+        </div>
+
+        <!-- Shift grid -->
+        @if (!FilteredShifts.Any())
+        {
+            <div style="text-align:center;padding:4rem 1rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-foreground);margin:0 auto 0.875rem;display:block;">
+                    <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>
+                </svg>
+                <p style="font-size:0.9375rem;font-weight:600;margin:0 0 0.25rem;color:var(--foreground);">No shifts available</p>
+                <p style="font-size:0.875rem;color:var(--muted-foreground);margin:0;">Try a different location filter.</p>
+            </div>
+        }
+        else
+        {
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.75rem;">
+                @foreach (var shift in FilteredShifts)
+                {
+                    var isClaimed = _claimed.Contains(shift.Id);
+                    var isOwn = shift.WorkerName == CURRENT_USER_SHORT;
+                    var isHoliday = shift.IsHoliday;
+                    var duration = GetDuration(shift.Time);
+                    var capturedId = shift.Id;
+                    var capturedShift = shift;
+                    var warnings = GetClaimWarnings(shift.Id);
+                    var isBlocked = warnings.Any(w => w.IsBlocking);
+                    var hasOvertimeWarning = warnings.Any(w => !w.IsBlocking);
+
+                    <div style="background:var(--card);border:1px solid @(isBlocked ? "hsl(0 65% 55% / 0.3)" : isHoliday ? "hsl(0 65% 55% / 0.3)" : "var(--border)");border-radius:0.75rem;overflow:hidden;opacity:@(isClaimed ? "0.55" : "1");transition:opacity 0.2s;@(isHoliday ? "border-top:2.5px solid hsl(0 65% 55%);" : isBlocked ? "border-top:2.5px solid hsl(0 65% 55%);" : "border-top:2.5px solid hsl(164 19% 40%);")">
+                        <div style="padding:0.75rem 0.875rem;display:grid;gap:0.5rem;">
+
+                            <!-- Row 1: Day + Date + Type badge -->
+                            <div style="display:flex;align-items:center;justify-content:space-between;">
+                                <div style="display:flex;align-items:baseline;gap:0.375rem;">
+                                    <span style="font-size:0.625rem;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:@(isHoliday ? "hsl(0 60% 40%)" : "var(--muted-foreground)");">@shift.DayOfWeek</span>
+                                    <span style="font-size:0.875rem;font-weight:700;color:var(--foreground);">@shift.DayDate</span>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:0.375rem;">
+                                    @if (isHoliday)
+                                    {
+                                        <span style="font-size:0.5625rem;font-weight:700;padding:0.15rem 0.4rem;border-radius:999px;background:hsl(0 65% 55% / 0.12);color:hsl(0 60% 40%);white-space:nowrap;">@(HOLIDAY_MULTIPLIER)× pay</span>
+                                    }
+                                    <span style="font-size:0.625rem;font-weight:700;padding:0.15rem 0.5rem;border-radius:999px;background:hsl(102 14% 86%);color:hsl(186 21% 26%);">@shift.Type</span>
+                                </div>
+                            </div>
+
+                            <!-- Row 2: Time -->
+                            <div style="display:flex;align-items:center;gap:0.625rem;">
+                                <div style="display:flex;align-items:center;gap:0.25rem;flex:none;">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--muted-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                    <span style="font-size:0.75rem;font-weight:500;color:var(--foreground);">@shift.Time</span>
+                                    @if (!string.IsNullOrEmpty(duration))
+                                    {
+                                        <span style="font-size:0.625rem;font-weight:600;padding:0.0625rem 0.3rem;border-radius:999px;background:hsl(102 14% 91%);color:var(--muted-foreground);">@duration</span>
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- Warnings (hidden until backend populates _claimWarnings) -->
+                            @if (warnings.Any())
+                            {
+                                <div style="display:grid;gap:0.25rem;">
+                                    @foreach (var w in warnings)
+                                    {
+                                        var wColor = w.IsBlocking ? "hsl(0 65% 45%)" : "hsl(38 70% 40%)";
+                                        var wBg = w.IsBlocking ? "hsl(0 65% 55% / 0.08)" : "hsl(38 70% 50% / 0.08)";
+                                        <div style="display:flex;align-items:center;gap:0.375rem;padding:0.3rem 0.5rem;border-radius:0.375rem;background:@wBg;font-size:0.6875rem;font-weight:500;color:@wColor;">
+                                            @if (w.IsBlocking)
+                                            {
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                                            }
+                                            else
+                                            {
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                            }
+                                            @w.Message
+                                        </div>
+                                    }
+                                </div>
+                            }
+
+                            <!-- Row 3: Location + Action -->
+                            <div style="display:flex;align-items:center;justify-content:space-between;">
+                                <div style="display:flex;align-items:center;gap:0.25rem;">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--muted-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                                    <span style="font-size:0.75rem;color:var(--muted-foreground);">@shift.Location</span>
+                                </div>
+
+                                @if (isClaimed)
+                                {
+                                    <div style="display:flex;align-items:center;gap:0.25rem;font-size:0.6875rem;font-weight:600;color:hsl(164 19% 36%);background:hsl(164 19% 40% / 0.1);padding:0.25rem 0.75rem;border-radius:0.5rem;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                        Claimed
+                                    </div>
+                                }
+                                else if (isOwn)
+                                {
+                                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                                        <span style="font-size:0.75rem;font-weight:600;color:hsl(196 24% 46%);background:hsl(196 24% 46% / 0.1);padding:0.2rem 0.625rem;border-radius:0.5rem;">Your shift</span>
+                                        <button type="button" @onclick="() => AskWithdraw(capturedShift)"
+                                                style="display:flex;align-items:center;gap:0.25rem;background:hsl(0 65% 50% / 0.08);border:1px solid hsl(0 65% 50% / 0.2);border-radius:0.5rem;cursor:pointer;padding:0.25rem 0.5rem;color:hsl(0 55% 45%);font-size:0.6875rem;font-weight:600;">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                                            Withdraw
+                                        </button>
+                                    </div>
+                                }
+                                else if (isBlocked)
+                                {
+                                    <button type="button" disabled
+                                            style="display:flex;align-items:center;gap:0.375rem;padding:0.3rem 1rem;background:hsl(0 0% 80%);color:hsl(0 0% 50%);border:none;border-radius:0.5rem;font-size:0.75rem;font-weight:600;cursor:not-allowed;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                                        Claim
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="button" @onclick="@(() => HandleClaimClick(capturedShift, hasOvertimeWarning))"
+                                            style="display:flex;align-items:center;gap:0.375rem;padding:0.3rem 1rem;background:hsl(164 19% 40%);color:white;border:none;border-radius:0.5rem;font-size:0.75rem;font-weight:600;cursor:pointer;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                        Claim
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+    </div>
+</div>
+
+@* ── SOS Notify Workers modal ── *@
+@if (_showAssignModal && _sosAssignShift is not null)
+{
+    var sosWorkers = GetAvailableWorkers(_sosAssignShift);
+    var availableWorkers = sosWorkers.Where(w => w.Available).ToList();
+    var unavailableWorkers = sosWorkers.Where(w => !w.Available).ToList();
+    var notifiedSet = GetNotifiedWorkers(_sosAssignShift.Id);
+    var notifiedCount = notifiedSet.Count;
+    var unnotifiedCount = availableWorkers.Count(w => !notifiedSet.Contains(w.Name));
+    var allNotified = availableWorkers.Count > 0 && unnotifiedCount == 0;
+    var capturedSos = _sosAssignShift;
+
+    <div @onclick="CloseAssignModal" style="position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9998;display:flex;align-items:center;justify-content:center;padding:1rem;">
+        <div @onclick:stopPropagation="true" style="background:var(--card);border-radius:1rem;width:100%;max-width:32rem;max-height:90vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,0.25);">
+
+            <!-- Modal header stripe -->
+            <div style="background:hsl(0 72% 50%);padding:0.75rem 1.25rem;display:flex;align-items:center;gap:0.75rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                <div style="flex:1;">
+                    <div style="font-size:0.875rem;font-weight:700;color:white;">Notify Available Workers</div>
+                    <div style="font-size:0.75rem;color:rgba(255,255,255,0.8);margin-top:0.1rem;">Coverage needed for @_sosAssignShift.SickWorkerName · @_sosAssignShift.DayOfWeek @_sosAssignShift.DayDate · @_sosAssignShift.Time · @_sosAssignShift.Location</div>
+                </div>
+                <button type="button" @onclick="CloseAssignModal" style="background:rgba(255,255,255,0.15);border:none;border-radius:0.375rem;cursor:pointer;padding:0.25rem;display:flex;align-items:center;color:white;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <!-- Scrollable body -->
+            <div style="overflow-y:auto;flex:1;">
+                <div style="padding:1.25rem;">
+
+                    <!-- Shift summary card -->
+                    <div style="background:hsl(0 65% 55% / 0.06);border:1.5px solid hsl(0 65% 55% / 0.2);border-radius:0.75rem;padding:0.875rem 1rem;margin-bottom:1.25rem;">
+                        <div style="font-size:0.7rem;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:hsl(0 65% 42%);margin-bottom:0.5rem;">Shift that needs coverage</div>
+                        <div style="display:flex;align-items:center;gap:0.625rem;">
+                            <div style="width:2rem;height:2rem;border-radius:50%;background:hsl(0 65% 55% / 0.12);color:hsl(0 60% 40%);font-size:0.6rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;border:1.5px solid hsl(0 65% 55% / 0.3);">@_sosAssignShift.SickWorkerInitials</div>
+                            <div>
+                                <div style="font-size:0.875rem;font-weight:600;color:hsl(0 60% 38%);">@_sosAssignShift.SickWorkerName <span style="font-weight:400;color:var(--muted-foreground);font-size:0.75rem;">— sick leave</span></div>
+                                <div style="font-size:0.75rem;color:var(--muted-foreground);">@_sosAssignShift.DayOfWeek, @_sosAssignShift.DayDate · @_sosAssignShift.Time · @_sosAssignShift.Location</div>
+                            </div>
+                            @if (_sosAssignShift.IsHoliday)
+                            {
+                                <span style="margin-left:auto;font-size:0.625rem;font-weight:700;padding:0.15rem 0.45rem;border-radius:999px;background:hsl(38 80% 55% / 0.15);color:hsl(38 55% 32%);border:1px solid hsl(38 70% 55% / 0.3);flex:none;">@(HOLIDAY_MULTIPLIER)× pay</span>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Available workers section -->
+                    <div style="margin-bottom:0.5rem;">
+                        <!-- Section header with "Notify all" action -->
+                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.625rem;">
+                            <div style="display:flex;align-items:center;gap:0.5rem;">
+                                <span style="font-size:0.8125rem;font-weight:600;color:var(--foreground);">Available at @_sosAssignShift.Location</span>
+                                <span style="font-size:0.65rem;font-weight:700;padding:0.15rem 0.45rem;border-radius:999px;background:hsl(123 25% 78% / 0.2);color:hsl(123 30% 32%);">@availableWorkers.Count</span>
+                            </div>
+                            @if (availableWorkers.Count > 0)
+                            {
+                                @if (allNotified)
+                                {
+                                    <span style="display:inline-flex;align-items:center;gap:0.25rem;font-size:0.75rem;font-weight:600;color:hsl(123 30% 36%);padding:0.25rem 0.625rem;border-radius:999px;background:hsl(123 25% 78% / 0.15);border:1px solid hsl(123 25% 78% / 0.4);">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                        All notified
+                                    </span>
+                                }
+                                else
+                                {
+                                    <button type="button" @onclick="() => _showAssignConfirm = true"
+                                            style="display:inline-flex;align-items:center;gap:0.3rem;padding:0.25rem 0.75rem;border-radius:999px;border:1.5px solid hsl(38 70% 55% / 0.5);background:hsl(38 70% 50% / 0.08);color:hsl(38 55% 32%);font-size:0.75rem;font-weight:600;cursor:pointer;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                                        Notify all (@unnotifiedCount)
+                                    </button>
+                                }
+                            }
+                        </div>
+
+                        @if (availableWorkers.Count == 0)
+                        {
+                            <div style="padding:1rem;border-radius:0.75rem;background:hsl(38 70% 50% / 0.08);border:1px solid hsl(38 70% 55% / 0.25);text-align:center;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="hsl(38 60% 40%)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 0.5rem;display:block;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                                <p style="font-size:0.8125rem;font-weight:600;color:hsl(38 55% 35%);margin:0 0 0.25rem;">No available workers at @_sosAssignShift.Location</p>
+                                <p style="font-size:0.75rem;color:var(--muted-foreground);margin:0;">All staff are either on leave or already scheduled.</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <div style="border:1px solid var(--border);border-radius:0.75rem;overflow:hidden;">
+                                @foreach (var worker in availableWorkers)
+                                {
+                                    var capturedWorker = worker;
+                                    var isNotified = notifiedSet.Contains(worker.Name);
+                                    <div style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem 0.875rem;@(worker.Name != availableWorkers.Last().Name ? "border-bottom:1px solid var(--border);" : "")background:@(isNotified ? "hsl(123 25% 78% / 0.07)" : "var(--card)");">
+                                        <div style="width:2rem;height:2rem;border-radius:50%;background:hsl(123 25% 78% / 0.12);color:var(--primary);font-size:0.6rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;">@worker.Initials</div>
+                                        <div style="flex:1;min-width:0;">
+                                            <div style="font-size:0.875rem;font-weight:500;color:var(--foreground);">@worker.Name</div>
+                                            <div style="font-size:0.7rem;color:var(--muted-foreground);">@worker.Role · @(worker.IsFullTime ? "Full-time" : "Part-time")</div>
+                                        </div>
+                                        @if (worker.HoursThisWeek > 0)
+                                        {
+                                            <span style="font-size:0.7rem;color:var(--muted-foreground);flex:none;">@worker.HoursThisWeek h/wk</span>
+                                        }
+                                        @if (isNotified)
+                                        {
+                                            <span style="display:inline-flex;align-items:center;gap:0.2rem;font-size:0.7rem;font-weight:600;color:hsl(123 30% 36%);padding:0.2rem 0.625rem;border-radius:999px;background:hsl(123 25% 78% / 0.15);border:1px solid hsl(123 25% 78% / 0.35);flex:none;">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                                Notified
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" @onclick="() => NotifyWorker(capturedSos, capturedWorker)"
+                                                    style="display:inline-flex;align-items:center;gap:0.25rem;padding:0.25rem 0.75rem;background:transparent;color:hsl(196 35% 40%);border:1.5px solid hsl(196 35% 55% / 0.4);border-radius:0.5rem;font-size:0.75rem;font-weight:600;cursor:pointer;flex:none;">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                                                Notify
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Unavailable workers (greyed, reasons shown) -->
+                    @if (unavailableWorkers.Count > 0)
+                    {
+                        <div style="margin-top:1rem;">
+                            <div style="font-size:0.75rem;font-weight:600;color:var(--muted-foreground);margin-bottom:0.5rem;text-transform:uppercase;letter-spacing:0.04em;">Unavailable</div>
+                            <div style="border:1px solid var(--border);border-radius:0.75rem;overflow:hidden;opacity:0.65;">
+                                @foreach (var worker in unavailableWorkers)
+                                {
+                                    <div style="display:flex;align-items:center;gap:0.75rem;padding:0.6rem 0.875rem;@(worker.Name != unavailableWorkers.Last().Name ? "border-bottom:1px solid var(--border);" : "")background:var(--card);">
+                                        <div style="width:2rem;height:2rem;border-radius:50%;background:hsl(0 0% 80% / 0.3);color:var(--muted-foreground);font-size:0.6rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;">@worker.Initials</div>
+                                        <div style="flex:1;min-width:0;">
+                                            <div style="font-size:0.875rem;font-weight:500;color:var(--muted-foreground);">@worker.Name</div>
+                                            <div style="font-size:0.7rem;color:var(--muted-foreground);">@worker.UnavailableReason</div>
+                                        </div>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="hsl(0 0% 65%)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div style="padding:1rem 1.25rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:0.75rem;">
+                @if (notifiedCount > 0)
+                {
+                    <span style="display:inline-flex;align-items:center;gap:0.375rem;font-size:0.8rem;color:hsl(123 30% 36%);font-weight:500;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        @notifiedCount notification@(notifiedCount == 1 ? "" : "s") sent
+                    </span>
+                }
+                else
+                {
+                    <span style="font-size:0.8rem;color:var(--muted-foreground);">Select workers to notify above</span>
+                }
+                <button type="button" @onclick="CloseAssignModal" style="padding:0.5rem 1.25rem;border-radius:0.5rem;border:1px solid var(--border);background:transparent;cursor:pointer;font-size:0.8rem;font-weight:500;color:var(--foreground);">Close</button>
+            </div>
+        </div>
+    </div>
+}
+
+@* ── Notify All confirmation overlay ── *@
+@if (_showAssignConfirm && _sosAssignShift is not null)
+{
+    var confirmWorkers = GetAvailableWorkers(_sosAssignShift)
+        .Where(w => w.Available && !GetNotifiedWorkers(_sosAssignShift.Id).Contains(w.Name))
+        .ToList();
+
+    <div style="position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:10001;display:flex;align-items:center;justify-content:center;padding:1rem;">
+        <div @onclick:stopPropagation="true" style="background:var(--card);border-radius:0.875rem;padding:1.5rem;max-width:24rem;width:100%;box-shadow:0 16px 48px rgba(0,0,0,0.3);text-align:center;">
+            <div style="width:3rem;height:3rem;border-radius:50%;background:hsl(38 70% 50% / 0.1);border:2px solid hsl(38 70% 55% / 0.3);display:flex;align-items:center;justify-content:center;margin:0 auto 0.875rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="hsl(38 60% 38%)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            </div>
+            <p style="font-size:0.9375rem;font-weight:700;margin:0 0 0.375rem;">Notify all available workers?</p>
+            <p style="font-size:0.8125rem;color:var(--muted-foreground);margin:0 0 1rem;line-height:1.5;">
+                Notifications will be sent to <strong style="color:var(--foreground);">@confirmWorkers.Count worker@(confirmWorkers.Count == 1 ? "" : "s")</strong> at @_sosAssignShift.Location about the open shift on @_sosAssignShift.DayDate.
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:0.3rem;justify-content:center;margin-bottom:1.25rem;">
+                @foreach (var w in confirmWorkers)
+                {
+                    <span style="display:inline-flex;align-items:center;gap:0.25rem;padding:0.2rem 0.625rem;border-radius:999px;font-size:0.75rem;background:hsl(64 20% 80% / 0.4);border:1px solid var(--border);color:var(--foreground);">
+                        <span style="width:0.5rem;height:0.5rem;border-radius:50%;background:var(--primary);flex:none;"></span>
+                        @w.Name
+                    </span>
+                }
+            </div>
+            <div style="display:flex;gap:0.5rem;justify-content:center;">
+                <button type="button" @onclick="() => _showAssignConfirm = false" style="padding:0.5rem 1.25rem;border-radius:0.5rem;border:1px solid var(--border);background:transparent;cursor:pointer;font-size:0.8rem;font-weight:500;color:var(--foreground);">Cancel</button>
+                <button type="button" @onclick="ConfirmNotifyAll"
+                        style="display:flex;align-items:center;gap:0.375rem;padding:0.5rem 1.25rem;border-radius:0.5rem;border:none;background:hsl(38 65% 45%);color:white;cursor:pointer;font-size:0.8rem;font-weight:700;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    Send @confirmWorkers.Count notification@(confirmWorkers.Count == 1 ? "" : "s")
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@* ── Claim confirmation modal ── *@
+@if (_showClaimModal)
+{
+    <div @onclick="CancelClaim" style="position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:9999;display:flex;align-items:center;justify-content:center;">
+        <div @onclick:stopPropagation="true" style="background:var(--card);border-radius:0.75rem;padding:1.25rem;max-width:22rem;width:calc(100% - 2rem);box-shadow:0 8px 32px rgba(0,0,0,0.2);text-align:center;">
+
+            @if (_claimIsOvertime)
+            {
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="hsl(38 70% 45%)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 0.75rem;display:block;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <p style="font-size:0.9rem;font-weight:600;margin:0 0 0.35rem;">Overtime warning</p>
+                <p style="font-size:0.8rem;color:var(--muted-foreground);margin:0 0 0.75rem;">
+                    Claiming this shift will put you into overtime hours. Are you sure you want to continue?
+                </p>
+            }
+            else
+            {
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="hsl(164 19% 40%)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 0.75rem;display:block;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <p style="font-size:0.9rem;font-weight:600;margin:0 0 0.75rem;">Claim this shift?</p>
+            }
+
+            @if (_claimShift is not null)
+            {
+                <div style="background:hsl(64 20% 80% / 0.3);border:1px solid var(--border);border-radius:0.5rem;padding:0.5rem 0.75rem;display:grid;gap:0.25rem;margin:0 0 1rem;text-align:left;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <span style="font-size:0.8125rem;font-weight:500;">@_claimShift.DayOfWeek @_claimShift.DayDate</span>
+                        <span style="font-size:0.75rem;color:var(--muted-foreground);">@_claimShift.Time</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:0.25rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--muted-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                        <span style="font-size:0.75rem;color:var(--muted-foreground);">@_claimShift.Location</span>
+                    </div>
+                </div>
+            }
+
+            <div style="display:flex;gap:0.5rem;justify-content:center;">
+                <button type="button" @onclick="CancelClaim" style="padding:0.5rem 1.25rem;border-radius:0.5rem;border:1px solid var(--border);background:transparent;cursor:pointer;font-size:0.8rem;font-weight:500;color:var(--foreground);">Cancel</button>
+                <button type="button" @onclick="ConfirmClaim" style="padding:0.5rem 1.25rem;border-radius:0.5rem;border:none;background:@(_claimIsOvertime ? "hsl(38 70% 45%)" : "hsl(164 19% 40%)");color:white;cursor:pointer;font-size:0.8rem;font-weight:600;">
+                    @(_claimIsOvertime ? "Claim anyway" : "Claim")
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@* ── Withdraw confirmation modal ── *@
+@if (_showWithdrawModal)
+{
+    <div @onclick="CancelWithdraw" style="position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:9999;display:flex;align-items:center;justify-content:center;">
+        <div @onclick:stopPropagation="true" style="background:var(--card);border-radius:0.75rem;padding:1.25rem;max-width:20rem;width:calc(100% - 2rem);box-shadow:0 8px 32px rgba(0,0,0,0.2);text-align:center;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="hsl(0 72% 51%)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 0.75rem;display:block;opacity:0.8;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+            <p style="font-size:0.9rem;font-weight:600;margin:0 0 0.75rem;">Withdraw this shift?</p>
+            @if (_withdrawShift is not null)
+            {
+                <div style="background:hsl(64 20% 80% / 0.3);border:1px solid var(--border);border-radius:0.5rem;padding:0.5rem 0.75rem;display:flex;align-items:center;justify-content:space-between;margin:0 0 1rem;">
+                    <span style="font-size:0.8125rem;font-weight:500;">@_withdrawShift.DayOfWeek @_withdrawShift.DayDate</span>
+                    <span style="font-size:0.75rem;color:var(--muted-foreground);">@_withdrawShift.Time</span>
+                </div>
+            }
+            <div style="display:flex;gap:0.5rem;justify-content:center;">
+                <button type="button" @onclick="CancelWithdraw" style="padding:0.5rem 1.25rem;border-radius:0.5rem;border:1px solid var(--border);background:transparent;cursor:pointer;font-size:0.8rem;font-weight:500;color:var(--foreground);">Cancel</button>
+                <button type="button" @onclick="ConfirmWithdraw" style="padding:0.5rem 1.25rem;border-radius:0.5rem;border:none;background:hsl(0 72% 51%);color:white;cursor:pointer;font-size:0.8rem;font-weight:600;">Withdraw</button>
+            </div>
+        </div>
+    </div>
+}
+
+@* ── Toast notification ── *@
+@if (_toastVisible)
+{
+    <div style="position:fixed;bottom:1.5rem;right:1.5rem;z-index:10000;padding:0.75rem 1.25rem;border-radius:0.625rem;font-size:0.8125rem;font-weight:500;color:white;box-shadow:0 4px 16px rgba(0,0,0,0.1);background:@(_toastType == "success" ? "hsl(164 25% 48%)" : "hsl(0 45% 55%)");">
+        @_toastMessage
+    </div>
+}
+
+@code {
+    private const string CURRENT_USER_SHORT = "Viktooria K.";
+    private const string HOLIDAY_MULTIPLIER = "2.00";
+
+    // ── SOS Data Models ──────────────────────────────────────────────────────
+    private record SosShift(
+        int    Id,
+        string SickWorkerName,
+        string SickWorkerInitials,
+        int    Year, int Month, int Day,
+        string DayOfWeek,
+        string DayDate,
+        string Time,
+        string Location,
+        string Type,
+        bool   IsHoliday = false
+    );
+
+    private record SosWorker(
+        string Name,
+        string Initials,
+        string Role,
+        bool   IsFullTime,
+        bool   Available,
+        int    HoursThisWeek,
+        string UnavailableReason = ""
+    );
+
+    // ── SOS Mock Data ────────────────────────────────────────────────────────
+    // Generated when a worker with a scheduled shift records sick leave.
+    // In production: derived by intersecting WorkerAbsences(sick) with SHIFTS.
+    private readonly List<SosShift> _sosShifts =
+    [
+        new(101, "Kreete K.", "KK", 2026, 4, 18, "Saturday",  "18 Apr", "7:30–13:30",  "Volta", "AM"),
+        new(102, "Kadri H.",  "KH", 2026, 4, 22, "Wednesday", "22 Apr", "12:00–20:00", "Harju", "PM"),
+        new(103, "Liis R.",   "LR", 2026, 4, 28, "Tuesday",   "28 Apr", "9:00–17:00",  "Viru",  "AM"),
+    ];
+
+    // Available / unavailable workers per cafe for SOS assignment.
+    // In production: computed from WORKER_PROFILES filtered by
+    //   - same location (primary) or any location (secondary)
+    //   - not on leave that day
+    //   - no conflicting shift that day
+    private static readonly Dictionary<string, List<SosWorker>> WORKERS_PER_CAFE = new()
+    {
+        ["Volta"] =
+        [
+            new("Anna L.",   "AL", "Barista",   true,  true,  32),
+            new("Priit S.",  "PS", "Cashier",   true,  true,  28),
+            new("Mart T.",   "MT", "Cashier",   false, false, 0,  "Already scheduled that day"),
+            new("Maria K.",  "MK", "Barista",   false, false, 0,  "On vacation"),
+            new("Kati V.",   "KV", "Junior",    false, true,  16),
+        ],
+        ["Harju"] =
+        [
+            new("Tiina S.",  "TS", "Senior",    true,  true,  36),
+            new("Kati V.",   "KV", "Junior",    false, false, 0,  "Already scheduled that day"),
+        ],
+        ["Viru"] =
+        [
+            new("Jaan M.",   "JM", "Barista",   false, true,  24),
+            new("Maris P.",  "MP", "Barista",   true,  true,  34),
+            new("Kadri L.",  "KL", "Junior",    false, false, 0,  "Sick leave"),
+        ],
+    };
+
+    // ── SOS State ────────────────────────────────────────────────────────────
+    private readonly HashSet<int> _sosClaimed = [];   // covered by admin self-claim
+
+    private bool      _showAssignModal   = false;
+    private SosShift? _sosAssignShift    = null;
+    private bool      _showAssignConfirm = false;     // "notify all" confirmation overlay
+
+    // sosId → set of worker names that have already been sent a notification
+    private readonly Dictionary<int, HashSet<string>> _notifiedWorkers = new();
+
+    private IEnumerable<SosShift> OpenSosShifts =>
+        _sosShifts.Concat(SickLeaveService.SosShifts.Select(e => new SosShift(
+            e.Id, e.SickWorkerName, e.SickWorkerInitials,
+            e.Year, e.Month, e.Day, e.DayOfWeek, e.DayDate,
+            e.Time, e.Location, e.Type, e.IsHoliday)))
+        .Where(s => !_sosClaimed.Contains(s.Id));
+
+    // ── SOS Methods ──────────────────────────────────────────────────────────
+    private List<SosWorker> GetAvailableWorkers(SosShift sos) =>
+        WORKERS_PER_CAFE.TryGetValue(sos.Location, out var workers) ? workers : [];
+
+    private HashSet<string> GetNotifiedWorkers(int sosId) =>
+        _notifiedWorkers.TryGetValue(sosId, out var set) ? set : [];
+
+    private void ClaimSos(SosShift sos)
+    {
+        _sosClaimed.Add(sos.Id);
+        // Backend: AssignReplacement(sos.Id, currentUser) → removes from SOS, updates calendar
+        ToastService.ShowSuccess($"You are now covering {sos.SickWorkerName}'s shift on {sos.DayDate}.");
+    }
+
+    private void OpenAssignModal(SosShift sos)
+    {
+        _sosAssignShift    = sos;
+        _showAssignConfirm = false;
+        _showAssignModal   = true;
+    }
+
+    private void CloseAssignModal()
+    {
+        _showAssignModal   = false;
+        _sosAssignShift    = null;
+        _showAssignConfirm = false;
+    }
+
+    private void NotifyWorker(SosShift sos, SosWorker worker)
+    {
+        if (!_notifiedWorkers.ContainsKey(sos.Id))
+            _notifiedWorkers[sos.Id] = [];
+        _notifiedWorkers[sos.Id].Add(worker.Name);
+        // Backend: SendSosNotification(sos.Id, worker.Name)
+        ToastService.ShowSuccess($"Notification sent to {worker.Name}.");
+    }
+
+    private void ConfirmNotifyAll()
+    {
+        if (_sosAssignShift is null) return;
+        var unnotified = GetAvailableWorkers(_sosAssignShift)
+            .Where(w => w.Available && !GetNotifiedWorkers(_sosAssignShift.Id).Contains(w.Name))
+            .ToList();
+        if (!_notifiedWorkers.ContainsKey(_sosAssignShift.Id))
+            _notifiedWorkers[_sosAssignShift.Id] = [];
+        foreach (var w in unnotified)
+            _notifiedWorkers[_sosAssignShift.Id].Add(w.Name);
+        // Backend: BroadcastSosNotification(_sosAssignShift.Id, unnotified.Select(w => w.Name))
+        _showAssignConfirm = false;
+        ToastService.ShowSuccess($"Notifications sent to {unnotified.Count} worker{(unnotified.Count == 1 ? "" : "s")}.");
+    }
+
+    // ── FreeShift Data Models ────────────────────────────────────────────────
+    private record FreeShift(
+        int    Id,
+        string DayOfWeek,
+        string DayDate,
+        string Time,
+        string Location,
+        string Type,
+        string WorkerName,
+        string WorkerInitials,
+        bool   IsHoliday = false
+    );
+
+    private record ClaimWarning(string Message, bool IsBlocking);
+
+    private string _locationFilter = "All";
+    private readonly HashSet<int> _claimed = [];
+
+    // Modal state — using explicit bools
+    private bool _showClaimModal = false;
+    private FreeShift? _claimShift = null;
+    private bool _claimIsOvertime = false;
+
+    private bool _showWithdrawModal = false;
+    private FreeShift? _withdrawShift = null;
+
+    // Toast state
+    private bool _toastVisible;
+    private string _toastMessage = "";
+    private string _toastType = "success";
+    private System.Threading.Timer? _toastTimer;
+
+    // Backend will populate this dictionary per shift ID.
+    // Empty/missing = no warnings = Claim button active.
+    // Blocking warning (overlap, 11h rest) = Claim button disabled.
+    // Non-blocking warning (overtime) = Claim button active but shows overtime confirm.
+    private Dictionary<int, List<ClaimWarning>> _claimWarnings = new();
+
+    private readonly List<FreeShift> _shifts =
+    [
+        new(1, "Friday",    "6 Dec",    "7:30–13:30",  "Volta", "AM",   "Kreete K.",  "KK"),
+        new(2, "Saturday",  "7 Dec",    "13:30–21:30", "Harju", "PM",   "Anna L.",    "AL"),
+        new(3, "Monday",    "9 Dec",    "9:00–17:00",  "Viru",  "AM",   "Priit S.",   "PS"),
+        new(4, "Wednesday", "11 Dec",   "7:30–21:30",  "Volta", "Full", "Mart T.",    "MT"),
+        new(5, "Friday",    "13 Dec",   "13:30–21:30", "Harju", "PM",   "Liis R.",    "LR"),
+        new(6, "Saturday",  "14 Dec",   "7:30–15:30",  "Viru",  "AM",   "Kati V.",    "KV"),
+        new(7, "Wednesday", "24 Dec",   "7:30–13:30",  "Volta", "AM",   "Viktooria K.", "VK", IsHoliday: true),
+        new(8, "Thursday",  "25 Dec",   "10:00–18:00", "Harju", "PM",   "Maria K.",   "MK", IsHoliday: true),
+    ];
+
+    private IEnumerable<FreeShift> AvailableShifts =>
+        _shifts.Where(s => !_claimed.Contains(s.Id));
+
+    private IEnumerable<FreeShift> FilteredShifts =>
+        AvailableShifts.Where(s => _locationFilter == "All" || s.Location == _locationFilter);
+
+    private List<ClaimWarning> GetClaimWarnings(int shiftId)
+    {
+        // Backend: return warnings from API based on user's current schedule.
+        // Blocking: overlap, 11h rest violation
+        // Non-blocking: overtime
+        // Until backend is connected, returns empty list (no warnings shown).
+        return _claimWarnings.TryGetValue(shiftId, out var warnings) ? warnings : [];
+    }
+
+    // ── Claim flow ──
+    private void HandleClaimClick(FreeShift shift, bool isOvertime)
+    {
+        _claimShift = shift;
+        _claimIsOvertime = isOvertime;
+        _showClaimModal = true;
+        StateHasChanged();
+    }
+
+    private void CancelClaim()
+    {
+        _showClaimModal = false;
+        _claimShift = null;
+        _claimIsOvertime = false;
+    }
+
+    private void ConfirmClaim()
+    {
+        if (_claimShift is not null)
+        {
+            _claimed.Add(_claimShift.Id);
+            // Backend: await ApiClient.ClaimShift(_claimShift.Id)
+            ToastService.ShowSuccess("Shift claimed successfully.");
+        }
+        _showClaimModal = false;
+        _claimShift = null;
+        _claimIsOvertime = false;
+    }
+
+    // ── Withdraw flow ──
+    private void AskWithdraw(FreeShift shift)
+    {
+        _withdrawShift = shift;
+        _showWithdrawModal = true;
+    }
+
+    private void CancelWithdraw()
+    {
+        _showWithdrawModal = false;
+        _withdrawShift = null;
+    }
+
+    private void ConfirmWithdraw()
+    {
+        if (_withdrawShift is not null)
+        {
+            _shifts.RemoveAll(s => s.Id == _withdrawShift.Id);
+            // Backend: await ApiClient.WithdrawShift(_withdrawShift.Id)
+            ToastService.ShowSuccess("Shift withdrawn.");
+        }
+        _showWithdrawModal = false;
+        _withdrawShift = null;
+    }
+
+    // ── Toast handling ──
+    protected override void OnInitialized()
+    {
+        ToastService.OnShow += HandleToast;
+        SickLeaveService.OnChanged += OnSickLeaveChanged;
+    }
+
+    private void OnSickLeaveChanged() => InvokeAsync(StateHasChanged);
+
+    private void HandleToast(Frontend.Web.Services.ToastMessage toast)
+    {
+        _toastMessage = toast.Message;
+        _toastType = toast.Type;
+        _toastVisible = true;
+        _toastTimer?.Dispose();
+        _toastTimer = new System.Threading.Timer(_ =>
+        {
+            _toastVisible = false;
+            InvokeAsync(StateHasChanged);
+        }, null, 2000, System.Threading.Timeout.Infinite);
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        ToastService.OnShow -= HandleToast;
+        SickLeaveService.OnChanged -= OnSickLeaveChanged;
+        _toastTimer?.Dispose();
+    }
+
+    private static string GetDuration(string time)
+    {
+        var sep = time.IndexOf('–');
+        if (sep < 0) return string.Empty;
+        var startStr = time[..sep].Trim();
+        var endStr   = time[(sep + 1)..].Trim();
+        var sParts = startStr.Split(':');
+        var eParts = endStr.Split(':');
+        if (sParts.Length < 2 || eParts.Length < 2) return string.Empty;
+        if (!int.TryParse(sParts[0], out var sh) || !int.TryParse(sParts[1], out var sm)) return string.Empty;
+        if (!int.TryParse(eParts[0], out var eh) || !int.TryParse(eParts[1], out var em)) return string.Empty;
+        var totalMin = (eh * 60 + em) - (sh * 60 + sm);
+        return totalMin % 60 == 0 ? $"{totalMin / 60}h" : $"{totalMin / 60}h {totalMin % 60}m";
+    }
+}

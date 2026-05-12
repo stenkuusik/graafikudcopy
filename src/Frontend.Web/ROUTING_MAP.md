@@ -1,0 +1,15 @@
+# Mockup -> Blazor Route Map
+
+- `mockup/src/App.tsx` route `/` -> `src/Frontend.Web/Components/Pages/Login.razor` (`@page "/"`)
+- `mockup/src/pages/Login.tsx` -> `src/Frontend.Web/Components/Pages/Login.razor` (`/login`)
+- `mockup/src/pages/MyBusinesses.tsx` -> `src/Frontend.Web/Components/Pages/MyBusinesses.razor` (`/my-businesses`)
+- `mockup/src/pages/Home.tsx` -> `src/Frontend.Web/Components/Pages/Home.razor` (`/home`)
+- `mockup/src/pages/Requests.tsx` -> `src/Frontend.Web/Components/Pages/Requests.razor` (`/requests`)
+- `mockup/src/pages/Availability.tsx` -> `src/Frontend.Web/Components/Pages/Availability.razor` (`/availability`)
+- `mockup/src/pages/Salary.tsx` -> `src/Frontend.Web/Components/Pages/Salary.razor` (`/salary`)
+- `mockup/src/pages/Analysis.tsx` -> `src/Frontend.Web/Components/Pages/Analysis.razor` (`/analysis`)
+- `mockup/src/pages/Profile.tsx` -> `src/Frontend.Web/Components/Pages/Profile.razor` (`/profile`)
+- `mockup/src/pages/Workers.tsx` -> `src/Frontend.Web/Components/Pages/Workers.razor` (`/workers`)
+- `mockup/src/pages/RegisterCompany.tsx` -> `src/Frontend.Web/Components/Pages/RegisterCompany.razor` (`/register-company`)
+- `mockup/src/pages/ResetPassword.tsx` -> `src/Frontend.Web/Components/Pages/ResetPassword.razor` (`/reset-password`)
+- `mockup/src/pages/NotFound.tsx` -> `src/Frontend.Web/Components/Pages/NotFoundPage.razor` (router `NotFound` fallback)

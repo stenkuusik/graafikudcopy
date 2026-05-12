@@ -1,0 +1,235 @@
+@page "/profile"
+@layout Layout.AppLayout
+
+<div style="padding:1.5rem;max-width:80rem;margin:0 auto">
+    <div style="display:flex;flex-direction:column;gap:2rem">
+
+        <!-- Top: profile sidebar + content wrapper -->
+        <div style="display:flex;flex-direction:column;gap:1.5rem" class="profile-layout">
+
+            <!-- LEFT: Profile Card -->
+            <div style="width:100%;max-width:100%" class="profile-sidebar">
+                <div class="card" style="overflow:hidden;border-radius:1rem">
+                    <!-- Gradient header -->
+                    <div style="height:6rem;background:linear-gradient(135deg,hsla(123,25%,78%,0.4),hsla(2,24%,82%,0.4))"></div>
+                    <!-- Avatar + info -->
+                    <div style="padding:0 1.5rem 1.5rem;display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:-3rem">
+                        <div class="avatar avatar-2xl" style="background:var(--primary);color:var(--primary-foreground);border:4px solid var(--card);box-shadow:var(--shadow-md);margin-bottom:0.75rem">
+                            @_employee.Initials
+                        </div>
+                        <h2 style="font-size:1.125rem;font-weight:700;color:var(--foreground)">@_employee.FirstName @_employee.LastName</h2>
+                        <p style="font-size:0.8125rem;color:var(--muted-foreground);margin-top:0.125rem">@_employee.Role</p>
+                        <span class="badge badge-primary" style="margin-top:0.5rem">@_employee.Position</span>
+
+                        <div style="margin-top:1.25rem;width:100%;display:flex;flex-direction:column;gap:0.625rem;text-align:left">
+                            <div style="display:flex;align-items:center;gap:0.625rem;font-size:0.875rem;color:var(--foreground)">
+                                <Icon Name="mail" Size="15" Style="color:var(--muted-foreground);flex-shrink:0" />
+                                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@_employee.Email</span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:0.625rem;font-size:0.875rem;color:var(--foreground)">
+                                <Icon Name="phone" Size="15" Style="color:var(--muted-foreground);flex-shrink:0" />
+                                <span>@_employee.Phone</span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:0.625rem;font-size:0.875rem;color:var(--foreground)">
+                                <Icon Name="map-pin" Size="15" Style="color:var(--muted-foreground);flex-shrink:0" />
+                                <span>@_employee.Address</span>
+                            </div>
+                        </div>
+
+                        <!-- Quick stats -->
+                        <div style="margin-top:1.25rem;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+                            <div style="background:var(--surface-raised);border-radius:0.75rem;padding:0.75rem;text-align:center">
+                                <div style="font-size:1.125rem;font-weight:700;color:var(--foreground)">@_employee.WorkDuration</div>
+                                <div style="font-size:0.75rem;color:var(--muted-foreground)">Work duration</div>
+                            </div>
+                            <div style="background:var(--surface-raised);border-radius:0.75rem;padding:0.75rem;text-align:center">
+                                <div style="display:flex;align-items:center;justify-content:center;gap:0.25rem">
+                                    <div style="width:0.5rem;height:0.5rem;border-radius:9999px;background:var(--success)"></div>
+                                    <span style="font-size:0.875rem;font-weight:600;color:var(--foreground)">Active</span>
+                                </div>
+                                <div style="font-size:0.75rem;color:var(--muted-foreground)">Status</div>
+                            </div>
+                        </div>
+
+                        <div style="margin-top:1rem;width:100%;display:flex;flex-direction:column;gap:0.5rem">
+                            <button class="btn btn-primary btn-full btn-sm">
+                                <Icon Name="edit" Size="14" />Edit profile
+                            </button>
+                            <button class="btn btn-outline btn-full btn-sm">
+                                <Icon Name="lock" Size="14" />Change password
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: Detail sections -->
+            <div style="display:flex;flex-direction:column;gap:1.25rem;min-width:0;flex:1">
+
+                <!-- Basic Info -->
+                <ProfileSection Title="Basic Information" Icon="user">
+                    <div style="display:grid;gap:0.75rem;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">
+                        <ProfileField Label="First name"     Value="@_employee.FirstName" />
+                        <ProfileField Label="Last name"      Value="@_employee.LastName" />
+                        <ProfileField Label="Personal code"  Value="@_employee.PersonalCode" />
+                        <ProfileField Label="Date of birth"  Value="@_employee.BirthDate" />
+                        <ProfileField Label="Gender"         Value="@_employee.Gender" />
+                        <ProfileField Label="Address"        Value="@_employee.Address" />
+                    </div>
+                </ProfileSection>
+
+                <!-- Work data -->
+                <ProfileSection Title="Work Data" Icon="briefcase">
+                    <div style="display:grid;gap:0.75rem;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">
+                        <ProfileField Label="Position"       Value="@_employee.Position" />
+                        <ProfileField Label="Home café"      Value="@_employee.HomeCafe" />
+                        <ProfileField Label="Groups"         Value="@_employee.Groups" />
+                        <ProfileField Label="Contract start" Value="@_employee.ContractStart" />
+                        <ProfileField Label="Contract end"   Value="@_employee.ContractEnd" />
+                    </div>
+                </ProfileSection>
+
+                <!-- Bank & cash register -->
+                <ProfileSection Title="Bank & Cash Register" Icon="credit-card">
+                    <div style="display:grid;gap:0.75rem;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">
+                        <ProfileField Label="IBAN"               Value="@_employee.Iban" />
+                        <ProfileField Label="Account owner"      Value="@_employee.BankOwner" />
+                        <ProfileField Label="Cash register name" Value="@_employee.CashRegName" />
+                        <ProfileField Label="External code"      Value="@_employee.ExternalCode" />
+                    </div>
+                </ProfileSection>
+
+                <!-- Contracts table -->
+                <ProfileSection Title="Contracts" Icon="file-text">
+                    <div style="overflow-x:auto">
+                        <table class="data-table">
+                            <thead><tr>
+                                <th>Start</th><th>End</th><th>Workload</th><th>Position</th>
+                            </tr></thead>
+                            <tbody>
+                                @foreach (var c in _contracts)
+                                {
+                                    <tr>
+                                        <td>@c.Start</td>
+                                        <td>@(string.IsNullOrEmpty(c.End) ? "—" : c.End)</td>
+                                        <td>@c.Workload</td>
+                                        <td>@c.Position</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </ProfileSection>
+
+                <!-- Vacations & absences -->
+                <ProfileSection Title="Vacations & Absences" Icon="palmtree">
+                    <div style="overflow-x:auto">
+                        <table class="data-table">
+                            <thead><tr>
+                                <th>Type</th><th>Start</th><th>End</th><th>Status</th>
+                            </tr></thead>
+                            <tbody>
+                                @foreach (var leave in _leaves)
+                                {
+                                    <tr>
+                                        <td>@leave.Type</td>
+                                        <td>@leave.Start</td>
+                                        <td>@leave.End</td>
+                                        <td>
+                                            <span class="badge @(leave.Status == "approved" ? "badge-success" : leave.Status == "pending" ? "badge-warning" : "badge-destructive")">
+                                                @leave.Status
+                                            </span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </ProfileSection>
+
+                <!-- Documents -->
+                <ProfileSection Title="Documents" Icon="file-text">
+                    <div style="overflow-x:auto">
+                        <table class="data-table">
+                            <thead><tr>
+                                <th>Title</th><th>Expiry</th><th style="width:3rem"></th>
+                            </tr></thead>
+                            <tbody>
+                                @foreach (var doc in _documents)
+                                {
+                                    <tr>
+                                        <td>@doc.Title</td>
+                                        <td>@doc.Expiry</td>
+                                        <td>
+                                            <button class="btn btn-ghost btn-icon btn-sm">
+                                                <Icon Name="download" Size="14" />
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </ProfileSection>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @@media (min-width: 1024px) {
+        .profile-layout {
+            flex-direction: row !important;
+            align-items: flex-start;
+        }
+        .profile-sidebar {
+            width: 20rem !important;
+            max-width: 20rem !important;
+            flex-shrink: 0;
+        }
+    }
+</style>
+
+@code {
+    private Employee _employee = new(
+        "Kaarel","Kask","KK","Tavakasutaja","Administrator",
+        "kaarel.kask@example.com","+372 5123 4567","49503120021",
+        "12.03.1995 (31)","Mees","Tartu mnt 45-12, Tallinn 10115",
+        "14 kuud","Volta Caffeine (2611)","Caffeine, Volta Caffeine (2611)",
+        "2024-03-15","—","EE38 2200 2210 1234 5678","Kaarel Kask",
+        "15890","15890",true
+    );
+
+    private List<Contract> _contracts = new()
+    {
+        new("15.03.2024","","1.0","Administrator"),
+    };
+
+    private List<LeaveEntry> _leaves = new()
+    {
+        new("Põhipuhkus","30.11.2026","06.12.2026","pending"),
+        new("Põhipuhkus","01.08.2026","14.08.2026","approved"),
+        new("Põhipuhkus","28.05.2026","03.06.2026","approved"),
+        new("Koolipäev","30.04.2026","30.04.2026","approved"),
+    };
+
+    private List<Document> _documents = new()
+    {
+        new("Toidukäitleja tõend","30.04.2025","tervisetoend.png"),
+        new("Toiduhügieeni tunnistus","27.04.2028","tunnistus.pdf"),
+    };
+
+    record Employee(
+        string FirstName, string LastName, string Initials, string Role, string Position,
+        string Email, string Phone, string PersonalCode, string BirthDate, string Gender, string Address,
+        string WorkDuration, string HomeCafe, string Groups, string ContractStart, string ContractEnd,
+        string Iban, string BankOwner, string CashRegName, string ExternalCode, bool IsActive
+    );
+    record Contract(string Start, string End, string Workload, string Position);
+    record LeaveEntry(string Type, string Start, string End, string Status);
+    record Document(string Title, string Expiry, string File);
+}
+
+@* Profile section wrapper component *@
+@* Note: inline component render approach used here for single-file simplicity *@
